@@ -2,7 +2,8 @@
 // Verifies both entry points load in Node, export the same API surface, and
 // that a couple of representative exports actually work.
 import { createRequire } from "node:module"
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { getStaticProps } from "./scripts/first-sketch.mjs"
 import { execFileSync } from "node:child_process"
 
 const require = createRequire(import.meta.url)
@@ -69,15 +70,38 @@ for (const field of ["exports", "main", "module", "types"]) {
   }
 }
 
-// Inside the generated package, NodeNext resolves "solandra" through its
-// own exports map. Compile exactly what a reader copies from Canvas Basics.
-const docs = readFileSync("./pages/docs/canvas-basics.mdx", "utf8")
-const example = docs.match(/^```ts\r?\n([\s\S]*?)^```/m)?.[1]
-if (!example?.trim()) throw new Error("Missing Canvas Basics example")
+// NodeNext resolves "solandra" through the built package's own exports map.
+function firstExample(path, language = "ts") {
+  const markdown = readFileSync(path, "utf8").replaceAll("\r\n", "\n")
+  const block = markdown.split("```" + language + "\n")[1]?.split("\n```")[0]
+  if (!block?.trim()) throw new Error("Missing example in " + path)
+  return block
+}
 
-const file = "./package/canvas-basics.mts"
-writeFileSync(file, example)
+const starter = firstExample("./package/README.md")
+const {
+  props: { sketch },
+} = getStaticProps()
+if (!starter.startsWith(sketch)) {
+  throw new Error("The README and the first sketch have drifted apart")
+}
+
+const examples = {
+  "starter.mts": starter,
+  "canvas-basics.mts": firstExample("./pages/docs/canvas-basics.mdx"),
+  "cheat-sheet.mts": firstExample("./docs/cheat-sheet.md"),
+  "assistant.mts": firstExample("./llm.md"),
+  "sketch.ts": sketch,
+  "App.tsx": firstExample("./pages/docs/quickstart.mdx", "tsx"),
+}
+
+const dir = mkdtempSync("./package/check-")
 try {
+  const files = Object.entries(examples).map(([name, source]) => {
+    const file = dir + "/" + name
+    writeFileSync(file, source)
+    return file
+  })
   execFileSync(
     process.execPath,
     [
@@ -87,12 +111,14 @@ try {
       "--strict",
       "--module",
       "nodenext",
-      file,
+      "--jsx",
+      "react-jsx",
+      ...files,
     ],
     { stdio: "inherit" }
   )
 } finally {
-  unlinkSync(file)
+  rmSync(dir, { recursive: true })
 }
 
 if (!readFileSync("./package/LICENSE", "utf8").includes("Thom Chiovoloni")) {

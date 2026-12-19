@@ -27,7 +27,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 // The pre-installed Chromium in the web environment; falls back to Playwright's
 // own resolution locally.
-const CHROME = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
+const CHROME =
+  process.env.CHROMIUM_PATH ??
+  "/opt/pw-browsers/chromium-1194/chrome-linux/chrome"
 const PORT = 3939
 const BASE = `http://localhost:${PORT}`
 const OUT_DIR = path.join(__dirname, "bookOutput")
@@ -154,6 +156,17 @@ async function capturePage(page: Page, slug: string): Promise<PageCapture> {
   return await page.evaluate<PageCapture, string>((slug) => {
     const article = document.querySelector(".article-page")
     if (!article) return { xhtml: "", images: [], staticImages: [] }
+
+    // Keep the rendered artwork and source, but omit web-only controls.
+    article.querySelectorAll("[data-interactive]").forEach((el) => el.remove())
+    for (const link of article.querySelectorAll<HTMLAnchorElement>(
+      'a[href^="/"]'
+    )) {
+      link.href = new URL(
+        link.getAttribute("href")!,
+        "https://solandra.amimetic.co.uk"
+      ).href
+    }
 
     const images: SketchImage[] = []
     const canvases = [...article.querySelectorAll("canvas")]

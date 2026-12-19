@@ -69,7 +69,8 @@ const headingClasses =
   "font-semibold text-emerald-50 bg-emerald-500 dark:bg-emerald-800 p-4 px-6"
 
 export function DocLinks() {
-  const pathname = usePathname()
+  const path = usePathname()
+  const pathname = path === "/quickstart" ? "/docs/quickstart" : path
   // Collapse the contents on narrow screens to keep the article visible.
   const [open, setOpen] = useState(false)
 

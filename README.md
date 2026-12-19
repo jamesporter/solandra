@@ -1,70 +1,61 @@
 # Solandra
 
-## Principles
+Draw generative art in a browser canvas with TypeScript or JavaScript. Solandra provides shapes, paths, colours, drawing loops and seeded randomness. It has no runtime dependencies.
 
-Opinionated, agile (code is easy to change) framework for algorithmic art. See my [essays](https://www.amimetic.co.uk/art/) for research/plans that went into this!
+**[Try your first sketch](https://solandra.amimetic.co.uk/docs/quickstart)** · [Browse examples](https://solandra.amimetic.co.uk/main) · [Read the docs](https://solandra.amimetic.co.uk/docs/introduction)
 
-- Sketches always have width 1, height depends on aspect ratio.
-- Angles in radians.
-- Points are [number, number].
-- Colours in hsl(a).
-- Leverage TypeScript: you shouldn't need to learn much, autocomplete and type checking should have your back.
-- Not for beginners.
-- Control flow at level of drawing (tiling, partitions etc).
-- Few dependencies/mostly from scratch.
-- Performance is not the goal.
-- Common algorithmic art things (e.g. randomness) should be easy.
-- Should feel fun/powerful.
-- Life is too short to compile things.
-- Rethink APIs e.g. standard bezier curve APIs make absolutely no sense
-- Declarative when possible (especially anything configuration-y), procedural when pragmatic; make it easy to explore/change your mind.
+## Draw your first sketch
 
-![Examples](/public/images/samples.png)
+Change the grid and seed in the [interactive guide](https://solandra.amimetic.co.uk/docs/quickstart). Save a PNG or choose **Download project** to keep editing. Unzip it, run `npm install` and `npm run dev` with Node.js 26, then open the URL printed by Vite.
 
-## Get Started
+<img src="https://raw.githubusercontent.com/jamesporter/solandra/main/public/images/first-sketch.png" width="320" alt="Eight rows of navy circles with coral, gold and turquoise semicircles facing different directions" />
 
-- On CodeSandbox, quickly get started: [Simple editable sketch](https://codesandbox.io/s/simple-solandra-example-2-wy7nx?fontsize=14)
-- Clone [this project](https://github.com/jamesporter/solandra) to try out as add React powered GUI around stuff but first see it [live](https://solandra.amimetic.co.uk/).
-- On [NPM](https://www.npmjs.com/package/solandra). Install with `pnpm add solandra`, `npm i solandra` or `yarn add solandra`.
+Already have a browser project with a bundler? Install the [npm package](https://www.npmjs.com/package/solandra).
 
-Or if you want to play locally clone this repo, install dependencies with `pnpm i` and start by:
-
-```
-pnpm dev
+```sh
+npm install solandra
 ```
 
-Then open [http://localhost:3000](http://localhost:3000) and in your editor `sketches.ts` and try things out.
+You can also use `pnpm add solandra` or `yarn add solandra`.
 
-`pnpm test` runs the unit tests, and `pnpm check:samples` re-renders every
-example and checks it still looks like the image committed in `samples/` — see
-[scripts/README.md](./scripts/README.md) if that one fails on you.
+Paste this into a TypeScript entry file such as `src/main.ts`. It creates the canvas, sets its pixel size and draws the picture above.
 
-It does things like the below
+```ts
+import { Arc, Circle, SCanvas } from "solandra"
 
-![A simple example drawn with tiles](/public/images/tiles.png)
+export function draw(canvas: HTMLCanvasElement, seed: number, tiles: number) {
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw new Error("This sketch needs a 2D canvas")
 
-```typescript
-p.forTiling({ n: 20, margin: 0.1, type: "square" }, ([x, y], [dX, dY]) => {
-  p.lineStyle = { cap: "round" }
-  p.setStrokeColor(120 + x * 120, 90 - 20 * y, 40)
-  p.proportionately([
-    [1, () => p.draw(new Line([x, y], [x + dX, y + dY]))],
-    [2, () => p.draw(new Line([x + dX, y], [x, y + dY]))],
-  ])
-})
+  const s = new SCanvas(ctx, canvas, seed)
+  s.background(40, 60, 94)
+  s.forTiling({ n: tiles, margin: 0.06 }, (_, [w], at) => {
+    const a = s.sample([0, 1, 2, 3]) * (Math.PI / 2)
+    s.setFillColor(220, 48, 20)
+    s.fill(new Circle({ at, r: w * 0.48 }))
+    s.setFillColor(s.sample([8, 40, 168]), 80, 55)
+    s.fill(new Arc({ at, r: w * 0.48, a, a2: a + Math.PI }))
+  })
+}
+
+const canvas = document.createElement("canvas")
+canvas.width = canvas.height = 800
+canvas.style.maxWidth = "100%"
+document.body.append(canvas)
+draw(canvas, 42, 8)
 ```
 
-![An example](public/images/1.png)
+For JavaScript, use `export function draw(canvas, seed, tiles)` as the function signature.
 
-![An example](public/images/2.png)
+Change `42` to shuffle the pattern or `8` to change the number of tiles per side. The same seed and grid size reproduce the same picture. Try changing the hues in `[8, 40, 168]`.
 
-![An example](public/images/3.png)
+## How sketches work
 
-![An example](public/images/4.png)
+- `SCanvas` wraps a 2D canvas context. Its width is always 1, and its height is the pixel height divided by the pixel width.
+- Points are `[x, y]` pairs measured from the top left. Angles use radians. Colours use HSL with optional alpha.
+- `forTiling` calls your function once per tile. Each callback above draws a circle and fills a half-circle over it.
 
-[Over 140 Examples](./samples/samples.md)
-
-![New in 0.18: Palettes](public/images/5.png)
+Learn about [canvas coordinates](https://solandra.amimetic.co.uk/docs/canvas-basics), [paths](https://solandra.amimetic.co.uk/docs/paths) and [animation](https://solandra.amimetic.co.uk/docs/animation). For more ideas, explore the [sample gallery](https://github.com/jamesporter/solandra/blob/main/samples/samples.md) or read the [design essays](https://www.amimetic.co.uk/art/).
 
 ## Public API
 
@@ -80,43 +71,21 @@ Vector and collection helpers are available individually and through `v` and `c`
 - [Iteration](https://solandra.amimetic.co.uk/docs/iteration) covers counts and endpoints. Invalid counts, empty selections and invalid weights throw `RangeError`. A request for zero samples returns an empty array.
 - [0.26 migration notes](https://solandra.amimetic.co.uk/docs/release-notes) cover the removed spellings, new range counts and geometry fixes.
 
-## Use with AI
+## Run the gallery
 
-There is a lot more graphics code out there which uses verbose, tedious APIs. To leverage LLMs with Solandra you will want to tell them about how Solandra works. You can copy and paste [llm.md](./llm.md) into your projects and markdown slash/custom command files. For example with e.g. Claude Code the following approach should work well for a 'daily sketches' project, providing a new slash command `new-sketch`.
+To work on the library, documentation or gallery, use Node.js 26 and pnpm 12 as specified in `.node-version` and `package.json`.
 
-Create a new file like `.claude/commands/new-sketch.md`
-
-````md
----
-description: Create a new sketch
----
-
-- Identify the largest numbered sketch like src/sketches/sketch-N.tsx
-- Create a new file src/sketches/sketch-N+1.tsx by incrementing N (but do pad with up to 2 zeros)
-
-Should look like this initially, but replace the {NUMBER_PADDED} and {DO_SKETCH_HERE} parts:
-
-```tsx
-import { Circle, type SCanvas } from "solandra"
-import { Canvas } from "../components/Canvas"
-
-const sketch = (s: SCanvas) => {
-  s.background(20, 20, 30)
-
-  {DO_SKETCH_HERE}
-}
-
-const Sketch{NUMBER_PADDED} = () => <Canvas sketch={sketch} />
-
-export default Sketch{NUMBER_PADDED}
+```sh
+git clone https://github.com/jamesporter/solandra.git
+cd solandra
+pnpm install
+pnpm dev
 ```
 
-- do some kind of generative art sketch in the sketch function using the Solandra library
-- Add to src/App.tsx
-- Add to src/Directory.tsx
-- Do not run any checks or formatting, do not run the server; just generated and update files
+Open [Highlights](http://localhost:3000/main) and edit `tiling` in `src/examples/highlights.ts`. Save to see the first thumbnail change. Run `pnpm build:source` to refresh the source shown by **Source Code** in the gallery.
 
-# Guide on how to use Solandra
-````
+`pnpm test` runs unit tests. `pnpm check:package` builds the npm package and checks the examples against it. `pnpm check:samples` compares rendered sketches with [the reference images](https://github.com/jamesporter/solandra/blob/main/scripts/README.md).
 
-then add the full contents of [llm.md](./llm.md) to the end.
+## Use with AI
+
+Give your coding assistant the [Solandra reference](https://github.com/jamesporter/solandra/blob/main/llm.md) or set up a [custom sketch command](https://github.com/jamesporter/solandra/blob/main/docs/coding-assistants.md).

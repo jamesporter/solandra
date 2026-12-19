@@ -1,19 +1,31 @@
 # Solandra Cheat Sheet
 
-For over 100 examples with source code, many tutorials and no-install starter projects see [https://solandra.amimetic.co.uk](https://solandra.amimetic.co.uk).
+[Try a sketch and download the project](https://solandra.amimetic.co.uk/docs/quickstart) or [browse examples with source code](https://solandra.amimetic.co.uk/main).
 
 ## Install
 
-On NPM. Install with `npm i solandra` or `yarn add solandra`. There is a React wrapper for those using the most popular front end framework, install from NPM with `npm i solandra-react solandra react react-dom` or `yarn add solandra-react solandra react react-dom`.
+Use `npm install solandra`, `pnpm add solandra` or `yarn add solandra` in your browser project. For React, see the [canvas ref example](https://solandra.amimetic.co.uk/docs/quickstart).
 
 ## Basics
 
-A Solandra sketch is a function on `SCanvas` and we will just use `s` for this here.
+Paste this into your TypeScript entry file. Replace the body of `sketch` to try the snippets below. Import each shape you use from `"solandra"`.
 
-```typescript
+```ts
+import { Circle, SCanvas } from "solandra"
+
 const sketch = (s: SCanvas) => {
-  // write code here
+  s.background(45, 30, 95)
+  s.setFillColor(220, 70, 40)
+  s.fill(new Circle({ at: s.meta.center, r: 0.3 }))
 }
+
+const canvas = document.createElement("canvas")
+canvas.width = canvas.height = 600
+canvas.style.maxWidth = "100%"
+document.body.append(canvas)
+const ctx = canvas.getContext("2d")
+if (!ctx) throw new Error("This sketch needs a 2D canvas")
+sketch(new SCanvas(ctx, canvas, 42))
 ```
 
 ## Key Ideas

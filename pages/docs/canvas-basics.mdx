@@ -4,17 +4,27 @@ import { Circle, Rect, Line, Star, SimplePath } from "../../src/lib"
 
 # Canvas Basics
 
-A sketch is a function that takes an `SCanvas` and draws with it. The examples call this argument `s` or `p`:
+Start with [Getting Started](/docs/quickstart) for a complete browser project. A sketch is a function that takes an `SCanvas` and draws with it. The examples call this argument `s` or `p`.
 
 ```ts
-import { Circle, type SCanvas } from "solandra"
+import { Circle, SCanvas } from "solandra"
 
 const sketch = (s: SCanvas) => {
   s.background(45, 30, 95)
   s.setFillColor(220, 70, 40)
   s.fill(new Circle({ at: s.meta.center, r: 0.3 }))
 }
+
+const canvas = document.createElement("canvas")
+canvas.width = canvas.height = 600
+canvas.style.maxWidth = "100%"
+document.body.append(canvas)
+const ctx = canvas.getContext("2d")
+if (!ctx) throw new Error("This sketch needs a 2D canvas")
+sketch(new SCanvas(ctx, canvas, 42))
 ```
+
+Try the examples below by replacing the body of `sketch`. Import any new shapes or helpers from `"solandra"`. The third argument to `SCanvas` is a seed for repeatable randomness.
 
 <ExampleCanvas
   sketch={(s) => {
@@ -53,7 +63,7 @@ s.draw(new Line([right, 0], [0, bottom]))
 s.setFillColor(20, 90, 60)
 s.fill(new Circle({ at: center, r: 0.05 }))
 s.setFillColor(50, 90, 60)
-const corners = [
+const corners: [number, number][] = [
   [0, 0],
   [right, 0],
   [right, bottom],

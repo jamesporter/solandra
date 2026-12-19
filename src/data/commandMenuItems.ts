@@ -129,7 +129,8 @@ const docs: CommandMenuItem[] = [
     href: "/docs/quickstart",
     kind: "docs",
     section: "Docs",
-    keywords: "quickstart install npm setup tutorial first sketch",
+    keywords:
+      "quickstart install npm setup tutorial first sketch download project vite react",
   },
   {
     name: "Canvas Basics",

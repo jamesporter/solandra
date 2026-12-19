@@ -5,11 +5,18 @@ Solandra is a TypeScript library for creating generative art. It provides a simp
 A Solandra sketch is a function that takes an `SCanvas` instance as an argument. The `SCanvas` object is the main interface to the drawing API.
 
 ```ts
-import SCanvas from "./lib/sCanvas"
+import { SCanvas } from "solandra"
 
 const mySketch = (s: SCanvas) => {
-  // Your drawing code here
+  s.background(40, 60, 94)
 }
+
+const canvas = document.createElement("canvas")
+canvas.width = canvas.height = 800
+document.body.append(canvas)
+const ctx = canvas.getContext("2d")
+if (!ctx) throw new Error("This sketch needs a 2D canvas")
+mySketch(new SCanvas(ctx, canvas, 42))
 ```
 
 ## Basic Shapes

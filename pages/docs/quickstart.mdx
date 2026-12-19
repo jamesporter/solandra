@@ -1,30 +1,50 @@
-import { ViewAll } from "../../src/components/ViewAll"
-import { TutorialCards } from "../../src/components/TutorialCards"
-import { Canvas } from "../../src/components/Canvas"
 import { QuickStartExample } from "../../src/components/QuickStartExample"
 import { DocPageLayout } from "../../src/components/DocPageLayout"
 
+export { getStaticProps } from "../../scripts/first-sketch.mjs"
+
 # Getting Started
 
-## Install
+Change the seed to shuffle the colours and directions of the semicircles. The same seed and grid size always give you the same picture.
 
-Install [Solandra from npm](https://www.npmjs.com/package/solandra):
+<QuickStartExample sketch={props.sketch} />
 
-```sh
-npm install solandra
+## How it works
+
+The canvas is 800 pixels wide. Solandra treats that width as one drawing unit. `forTiling` divides the square into a grid, and the callback gets each tile's width `w` and centre `at`. It draws a navy circle, then covers half with a coloured arc. `Math.PI` radians is half a turn.
+
+Use [Canvas Basics](/docs/canvas-basics) to explore coordinates and colours, [Randomness](/docs/randomness) to learn about seeds or [Animation](/docs/animation) to make a sketch move.
+
+## Use React
+
+Copy the import and the `draw` function above into `src/sketch.ts`. Leave out the lines that create and append a canvas. React will create it for you. In `src/App.tsx`, use a ref to draw after the canvas mounts.
+
+```tsx
+import { useEffect, useRef } from "react"
+import { draw } from "./sketch"
+
+export default function App() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    if (canvas.current) draw(canvas.current, 42, 8)
+  }, [])
+
+  return (
+    <canvas
+      ref={canvas}
+      width={800}
+      height={800}
+      style={{ maxWidth: "100%" }}
+      aria-label="A grid of two-colour circles"
+    />
+  )
+}
 ```
 
-You can also use `pnpm add solandra` or `yarn add solandra`. Start with [Canvas Basics](/docs/canvas-basics) to create your first sketch.
+## Explore the gallery
 
-To run this website and its examples locally, clone the [repository](https://github.com/jamesporter/solandra), run `pnpm install`, then `pnpm dev`.
-
-For a browser-based example, try the [React CodeSandbox](https://codesandbox.io/p/sandbox/solandra-0-18-react-example-ll5gjg) (uses Solandra v0.18).
-
-## Examples
-
-Browse the [examples](/main) and select **Source Code** to see how each sketch works.
-
-<QuickStartExample />
+Choose a sketch in [Examples](/main), then select **Source Code** to see how it works or **Export** to save it. To edit the gallery itself, follow the [repository setup instructions](https://github.com/jamesporter/solandra#run-the-gallery).
 
 ## Other Tutorials
 

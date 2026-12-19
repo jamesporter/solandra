@@ -44,7 +44,7 @@ const Home: NextPage = () => {
         <title>Solandra</title>
         <meta
           name="description"
-          content="A human friendly, agile framework for creative coding"
+          content="Draw generative art with TypeScript and HTML canvas"
         />
         <link rel="icon" type="image/png" href="/images/icon.png" />
       </Head>
@@ -60,7 +60,7 @@ const Home: NextPage = () => {
               Solandra
             </h1>
             <h2 className="text-sky-100 text-center text-[calc(max(4vh,16px))] drop-shadow-md">
-              A human friendly framework for creative coding with TypeScript
+              Generative art with TypeScript and HTML canvas
             </h2>
             <div className="flex flex-row flex-wrap items-center justify-center pt-4">
               {headerLinks.map(({ href, name }, _i) => (
@@ -86,21 +86,21 @@ const Home: NextPage = () => {
           <ol className="list-decimal list-inside">
             <li>
               <Link
+                href="/docs/quickstart"
+                className="font-bold text-emerald-600 hover:text-sky-500 dark:text-emerald-400 dark:hover:text-sky-300"
+              >
+                Draw your first sketch
+              </Link>
+              . Change the seed, save a PNG or download the project.
+            </li>
+            <li>
+              <Link
                 href="/main"
                 className="font-bold text-emerald-600 hover:text-sky-500 dark:text-emerald-400 dark:hover:text-sky-300"
               >
                 Browse the examples
               </Link>
               . Each sketch includes its source code.
-            </li>
-            <li>
-              Follow the{" "}
-              <Link
-                href="/docs/quickstart"
-                className="font-bold text-emerald-600 hover:text-sky-500 dark:text-emerald-400 dark:hover:text-sky-300"
-              >
-                getting started guide
-              </Link>
             </li>
             <li>
               For coding assistants, add the{" "}

@@ -3,7 +3,7 @@
   "version": "0.26.0",
   "author": "James Porter <james@amimetic.co.uk>",
   "private": true,
-  "description": "A framework for algorithmic art. TypeScript first. Make drawing concepts part of framework. Make APIs for humans.",
+  "description": "Draw generative art on an HTML canvas with TypeScript or JavaScript, using shapes, paths and seeded randomness.",
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",

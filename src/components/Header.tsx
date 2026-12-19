@@ -21,7 +21,7 @@ export const headerLinks = [
 
 export default function Header() {
   return (
-    <div className="bg-gradient-to-b from-emerald-500 to-emerald-600 dark:from-emerald-800 dark:to-emerald-900 px-8 flex flex-col md:flex-row items-center max-sm:py-2 print:hidden">
+    <div className="bg-gradient-to-b from-emerald-500 to-emerald-600 dark:from-emerald-800 dark:to-emerald-900 px-2 md:px-8 flex flex-wrap justify-center md:justify-start items-center max-md:py-2 print:hidden">
       <Link
         href="/"
         className="text-white font-bold hover:text-sky-100 p-2 md:p-4 text-xl drop-shadow-sm"
