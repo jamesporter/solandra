@@ -7,7 +7,7 @@ import { Circle, Rect, Line, Star, SimplePath } from "../../src/lib"
 A sketch is a function that takes an `SCanvas` and draws with it. The examples call this argument `s` or `p`:
 
 ```ts
-import { SCanvas } from "solandra"
+import { Circle, type SCanvas } from "solandra"
 
 const sketch = (s: SCanvas) => {
   s.background(45, 30, 95)

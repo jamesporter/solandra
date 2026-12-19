@@ -142,7 +142,7 @@ s.forTiling({ n: 12, type: "square" }, ([x, y], [dX, dY]) => {
 For values that cluster around a mean or represent counts, use:
 
 - `gaussian({ mean, sd })` &mdash; normally distributed values, which cluster around the mean
-- `poisson(lambda)` &mdash; non-negative integers with mean (and variance) `lambda`, good for "how many things here?" decisions
+- `poisson(lambda)` &mdash; non-negative integers with mean and variance `lambda`, good for "how many things here?" decisions. Pass a finite value from 0 to 1,000,000. Larger means take longer to sample.
 
 ```ts
 s.background(0, 0, 12)

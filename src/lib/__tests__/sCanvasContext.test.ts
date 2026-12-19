@@ -51,6 +51,17 @@ describe("SCanvas state helpers", () => {
       expect(history.filter((h) => h === "restore()")).toHaveLength(1)
     })
 
+    it(`${name} restores before propagating a callback error`, () => {
+      const { s, history } = canvas()
+      const error = new Error("sketch failed")
+      expect(() =>
+        run(s, () => {
+          throw error
+        })
+      ).toThrow(error)
+      expect(history.at(-1)).toBe("restore()")
+    })
+
     it(`${name} restores even when nested`, () => {
       const { s, history } = canvas()
       run(s, () => run(s, () => {}))

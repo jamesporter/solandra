@@ -428,6 +428,23 @@ describe("Hatching", () => {
     expect(calls).toHaveLength(2 + 4 * 2)
   })
 
+  it.each([0, -1, NaN, Infinity])("rejects delta %s", (delta) => {
+    expect(() => new Hatching({ at: [0, 0], r: 1, a: 0, delta })).toThrow(
+      RangeError
+    )
+  })
+
+  it.each([
+    [0.3, 3],
+    [1.5, 0],
+  ])("stops at the last in-bounds pair for spacing %s", (delta, pairs) => {
+    const points = tracedPoints(new Hatching({ at: [0, 0], r: 1, a: 0, delta }))
+    expect(points).toHaveLength(2 + 4 * pairs)
+    for (const point of points) {
+      expect(radiusFrom([0, 0], point)).toBeCloseTo(1)
+    }
+  })
+
   it("keeps all hatch endpoints within the circle", () => {
     const points = tracedPoints(
       new Hatching({ at: [0.5, 0.5], r: 0.25, a: Math.PI / 4, delta: 0.05 })
