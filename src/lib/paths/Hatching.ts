@@ -11,7 +11,11 @@ export class Hatching implements Traceable {
       a: number
       delta: number
     }
-  ) {}
+  ) {
+    if (!Number.isFinite(config.delta) || config.delta <= 0) {
+      throw new RangeError("Hatching delta must be finite and positive")
+    }
+  }
   traceIn = (ctx: CanvasRenderingContext2D) => {
     const {
       at: [x, y],
@@ -19,18 +23,20 @@ export class Hatching implements Traceable {
       a,
       delta,
     } = this.config
-    let perpOffset = 0
+    const pairs = Math.floor(r / delta)
+    if (!Number.isSafeInteger(pairs)) {
+      throw new RangeError("Invalid number of hatch lines")
+    }
     const rca = r * Math.cos(a - Math.PI / 2)
     const rsa = r * Math.sin(a - Math.PI / 2)
     const dX = Math.cos(a)
     const dY = Math.sin(a)
     ctx.moveTo(x - rca, y - rsa)
     ctx.lineTo(x + rca, y + rsa)
-    while (perpOffset < r) {
-      perpOffset += delta
+    for (let i = 1; i <= pairs; i++) {
+      const perpOffset = Math.min(i * delta, r)
       const [sX, sY] = [perpOffset * dX, perpOffset * dY]
-      // divide by r as using rsa/rca below
-      const rl = Math.sqrt(r * r - perpOffset * perpOffset) / r
+      const rl = Math.sqrt(1 - (perpOffset / r) ** 2)
       ctx.moveTo(x + sX - rl * rca, y + sY - rl * rsa)
       ctx.lineTo(x + sX + rl * rca, y + sY + rl * rsa)
       ctx.moveTo(x - sX - rl * rca, y - sY - rl * rsa)

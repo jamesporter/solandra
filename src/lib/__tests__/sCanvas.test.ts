@@ -132,6 +132,41 @@ describe("SCanvas", () => {
   })
 
   describe("poisson", () => {
+    it("preserves the seeded sequence for small means, including zero", () => {
+      const s = new SCanvas(
+        createMockCtx().ctx,
+        { width: 100, height: 100 },
+        42
+      )
+      expect([0, 1, 5, 30, 100, 700].map(s.poisson)).toEqual([
+        0, 1, 9, 30, 93, 671,
+      ])
+    })
+
+    it("samples means beyond the exponential underflow threshold", () => {
+      const s = new SCanvas(
+        createMockCtx().ctx,
+        { width: 100, height: 100 },
+        42
+      )
+      const samples = Array.from({ length: 1000 }, () => s.poisson(1000))
+      expect(samples.every(Number.isInteger)).toBe(true)
+      const mean = samples.reduce((a, b) => a + b, 0) / samples.length
+      const variance =
+        samples.reduce((sum, n) => sum + (n - mean) ** 2, 0) / samples.length
+      expect(Math.abs(mean - 1000)).toBeLessThan(5)
+      expect(Math.abs(variance - 1000)).toBeLessThan(200)
+    })
+
+    it.each([-1, NaN, Infinity, 1_000_001])("rejects lambda %s", (lambda) => {
+      const s = new SCanvas(
+        createMockCtx().ctx,
+        { width: 100, height: 100 },
+        42
+      )
+      expect(() => s.poisson(lambda)).toThrow(RangeError)
+    })
+
     it("generates non-negative integers", () => {
       const { ctx } = createMockCtx()
       const s = new SCanvas(ctx, { width: 100, height: 100 }, 42)

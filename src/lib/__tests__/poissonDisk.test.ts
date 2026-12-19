@@ -9,6 +9,14 @@ const seededRng = (seed: number) => {
 }
 
 describe("poissonDiskPoints", () => {
+  it("defaults to 30 attempts per point", () => {
+    const config = { width: 1, height: 1, minDist: 0.1 }
+    const points = poissonDiskPoints({ ...config, rng: seededRng(42) })
+    expect(points).toEqual(
+      poissonDiskPoints({ ...config, rng: seededRng(42), k: 30 })
+    )
+  })
+
   it("keeps every point at least minDist from every other", () => {
     const minDist = 0.1
     const points = poissonDiskPoints({

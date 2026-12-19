@@ -38,13 +38,13 @@ export function poissonDiskPoints({
   height,
   minDist,
   rng,
-  k,
+  k = 30,
 }: {
   width: number
   height: number
   minDist: number
   rng: () => number
-  k: number
+  k?: number
 }) {
   const pds = new PoissonDiskSampling(width, height, minDist, k)
   pds.generatePoints(rng)

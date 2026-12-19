@@ -762,7 +762,7 @@ export default class SCanvas {
     },
     callback: (at: Point2D, i: number) => void
   ) => {
-    const { minDist, attempts = 30 } = config
+    const { minDist, attempts } = config
 
     const points = poissonDiskPoints({
       width: 1,
@@ -858,8 +858,11 @@ export default class SCanvas {
    */
   private withState(callback: () => void) {
     this.ctx.save()
-    callback()
-    this.ctx.restore()
+    try {
+      callback()
+    } finally {
+      this.ctx.restore()
+    }
   }
 
   withClipping = (clipArea: Traceable, callback: () => void) => {
@@ -1123,16 +1126,26 @@ export default class SCanvas {
   }
 
   /**
-   * Poisson random number, lambda (the mean and variance) is only parameter
+   * Poisson random number with mean and variance lambda (0 to 1,000,000).
+   * Sampling takes time proportional to lambda.
    */
   poisson = (lambda: number): number => {
-    const limit = Math.exp(-lambda)
-    let prod = this.rng.number()
-    let n = 0
-    while (prod >= limit) {
-      n++
-      prod *= this.rng.number()
+    if (!Number.isFinite(lambda) || lambda < 0 || lambda > 1_000_000) {
+      throw new RangeError("Poisson lambda must be between 0 and 1,000,000")
     }
+    // Independent Poisson counts add. Keep each mean small enough that
+    // exp(-mean) stays above the subnormal range, even for large totals.
+    let n = 0
+    do {
+      const mean = Math.min(lambda, 700)
+      const limit = Math.exp(-mean)
+      let prod = this.rng.number()
+      while (prod >= limit) {
+        n++
+        prod *= this.rng.number()
+      }
+      lambda -= mean
+    } while (lambda > 0)
     return n
   }
 
