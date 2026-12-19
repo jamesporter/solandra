@@ -1,3 +1,4 @@
+import { weightTotal } from "../validation.js"
 import { Point2D } from "../types/sol.js"
 import { Traceable } from "./index.js"
 import { Align, boxTopLeft } from "./pathUtil.js"
@@ -44,7 +45,7 @@ export class Rect implements Traceable {
     const extent = horizontal ? this.w : this.h
 
     const parts = typeof split === "number" ? [split, 1 - split] : split
-    const total = parts.reduce((a, b) => a + b, 0)
+    const total = weightTotal(parts)
 
     const [x, y] = this.at
     let offset = 0

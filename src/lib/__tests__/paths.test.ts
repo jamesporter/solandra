@@ -433,16 +433,16 @@ describe("paths", () => {
       })
     })
 
-    describe("chaiken", () => {
-      it("smooths path with chaiken algorithm", () => {
+    describe("chaikin", () => {
+      it("smooths path with chaikin algorithm", () => {
         const path = SimplePath.withPoints([
           [0, 0],
           [1, 0],
           [1, 1],
           [0, 1],
         ])
-        const smoothed = path.chaiken({ n: 1 })
-        // Chaiken adds more points
+        const smoothed = path.chaikin({ n: 1 })
+        // Chaikin adds more points
         expect(smoothed.points.length).toBeGreaterThan(4)
       })
 
@@ -453,7 +453,7 @@ describe("paths", () => {
           [1, 1],
           [0, 1],
         ])
-        const smoothed = path.chaiken({ n: 2 })
+        const smoothed = path.chaikin({ n: 2 })
         expect(smoothed.points.length).toBeGreaterThan(8)
       })
     })

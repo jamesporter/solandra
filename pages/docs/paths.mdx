@@ -15,6 +15,14 @@ import {
 
 Use `SimplePath` for straight lines between points and `Path` for a mix of lines and curves. Both support chained method calls and transformations.
 
+## Which methods change a path?
+
+- `SimplePath.addPoint`, `close`, `chaikin`, `transformPoints` and `transformLoopedPoints` change the path and return it. `Path.addLineTo`, `addCurve` and `addCurveTo` do the same.
+- `moved`, `rotated`, `scaled`, `transformed`, `transformedLooped` and `reversed` give you new paths. `SimplePath.withAppended`, `curvify`, `simplified` and `offset` also produce new paths. Splitting a path leaves it intact.
+- `new SimplePath(points)` and `SimplePath.withPoints(points)` use your array directly. `asSimplePath` returns an existing `SimplePath` unchanged. Paths can share point tuples, so return a fresh tuple from a transform instead of editing its argument.
+
+Tracing an empty path draws nothing. Closing or smoothing an empty `SimplePath` leaves it empty. Its length and area are zero. Operations that need a vertex, such as `centroid`, `pointAt` and `boundingBox`, throw `RangeError` on an empty path.
+
 ## SimplePath
 
 A `SimplePath` is an ordered list of points:
@@ -66,20 +74,20 @@ const triangle = SimplePath.withPoints([
   }}
 />
 
-## Smoothing with chaiken
+## Smoothing with chaikin
 
-`chaiken` smooths a path by cutting corners repeatedly (Chaikin's algorithm). Set `n` for the number of iterations and `looped: true` for a closed path.
+`chaikin` smooths a path by cutting corners repeatedly (Chaikin's algorithm). Set `n` for the number of iterations and `looped: true` for a closed path.
 
 ```ts
 s.background(40, 40, 96)
 s.lineWidth = 0.005
 s.times(5, (n) => {
-  const points = s.build(s.range, { from: 0.1, to: 0.9, n: 12 }, (x) => [
+  const points = s.build(s.range, { from: 0.1, to: 0.9, n: 13 }, (x) => [
     x,
     0.15 + n * 0.18 + s.random() * 0.1 - 0.05,
   ])
   s.setStrokeColor(20 + n * 40, 70, 50)
-  s.draw(SimplePath.withPoints(points).chaiken({ n: 1 + n }))
+  s.draw(SimplePath.withPoints(points).chaikin({ n: 1 + n }))
 })
 ```
 
@@ -88,12 +96,12 @@ s.times(5, (n) => {
     s.background(40, 40, 96)
     s.lineWidth = 0.005
     s.times(5, (n) => {
-      const points = s.build(s.range, { from: 0.1, to: 0.9, n: 12 }, (x) => [
+      const points = s.build(s.range, { from: 0.1, to: 0.9, n: 13 }, (x) => [
         x,
         0.15 + n * 0.18 + s.random() * 0.1 - 0.05,
       ])
       s.setStrokeColor(20 + n * 40, 70, 50)
-      s.draw(SimplePath.withPoints(points).chaiken({ n: 1 + n }))
+      s.draw(SimplePath.withPoints(points).chaikin({ n: 1 + n }))
     })
   }}
 />
@@ -109,7 +117,7 @@ s.times(5, (n) => {
 
 ```ts
 const wave = SimplePath.withPoints(
-  s.build(s.range, { from: 0.05, to: 0.95, n: 40 }, (x) => [
+  s.build(s.range, { from: 0.05, to: 0.95, n: 41 }, (x) => [
     x,
     0.3 + 0.15 * Math.sin(x * 8),
   ])
@@ -134,7 +142,7 @@ wave.pointsAlong({ n: 30 }).forEach((at, i) => {
   sketch={(s) => {
     s.background(35, 25, 95)
     const wave = SimplePath.withPoints(
-      s.build(s.range, { from: 0.05, to: 0.95, n: 40 }, (x) => [
+      s.build(s.range, { from: 0.05, to: 0.95, n: 41 }, (x) => [
         x,
         0.3 + 0.15 * Math.sin(x * 8),
       ])
@@ -246,7 +254,7 @@ const blob = SimplePath.withPoints(
   )
 )
   .close()
-  .chaiken({ n: 4, looped: true })
+  .chaikin({ n: 4, looped: true })
 
 // the same loop, progressively less detailed
 const tolerances = [0, 0.004, 0.03]
@@ -270,7 +278,7 @@ s.forHorizontal({ n: 3, margin: 0.05 }, (_at, [dX], c, i) => {
       )
     )
       .close()
-      .chaiken({ n: 4, looped: true })
+      .chaikin({ n: 4, looped: true })
     const tolerances = [0, 0.004, 0.03]
     s.forHorizontal({ n: 3, margin: 0.05 }, (_at, [dX], c, i) => {
       const path = (
@@ -298,11 +306,11 @@ s.lineWidth = 0.0015
 
 s.times(9, (i) => {
   const line = SimplePath.withPoints(
-    s.build(s.range, { from: -0.02, to: 1.02, n: 14 }, (x) => [
+    s.build(s.range, { from: -0.02, to: 1.02, n: 15 }, (x) => [
       x,
       0.06 + i * 0.1 + 0.04 * perlin2(x * 2.5, i * 1.7),
     ])
-  ).chaiken({ n: 3 })
+  ).chaikin({ n: 3 })
 
   const halfWidth = 0.008 + 0.022 * s.random()
   const ribbon = line
@@ -323,11 +331,11 @@ s.times(9, (i) => {
     s.lineWidth = 0.0015
     s.times(9, (i) => {
       const line = SimplePath.withPoints(
-        s.build(s.range, { from: -0.02, to: 1.02, n: 14 }, (x) => [
+        s.build(s.range, { from: -0.02, to: 1.02, n: 15 }, (x) => [
           x,
           0.06 + i * 0.1 + 0.04 * perlin2(x * 2.5, i * 1.7),
         ])
-      ).chaiken({ n: 3 })
+      ).chaikin({ n: 3 })
       const halfWidth = 0.008 + 0.022 * s.random()
       const ribbon = line
         .offset({ distance: halfWidth })
@@ -348,7 +356,7 @@ s.background(35, 25, 96)
 s.lineWidth = 0.0025
 
 const outline = new Star({ at: s.meta.center, n: 7, r: 0.44, r2: 0.3 }).path
-s.range({ from: 0, to: 0.26, n: 22 }, (d) => {
+s.range({ from: 0, to: 0.26, n: 23 }, (d) => {
   s.setStrokeColor(20 + d * 260, 70, 45)
   s.draw(outline.offset({ distance: d }))
 })
@@ -359,7 +367,7 @@ s.range({ from: 0, to: 0.26, n: 22 }, (d) => {
     s.background(35, 25, 96)
     s.lineWidth = 0.0025
     const outline = new Star({ at: s.meta.center, n: 7, r: 0.44, r2: 0.3 }).path
-    s.range({ from: 0, to: 0.26, n: 22 }, (d) => {
+    s.range({ from: 0, to: 0.26, n: 23 }, (d) => {
       s.setStrokeColor(20 + d * 260, 70, 45)
       s.draw(outline.offset({ distance: d }))
     })
@@ -477,9 +485,9 @@ These methods return transformed copies of a `Path` or `SimplePath`. The `centro
 - `moved(delta)` &mdash; translate by a vector
 - `scaled(factor)` &mdash; scale around the centroid
 - `rotated(angle)` &mdash; rotate around the centroid
-- `transformed(fn)` &mdash; apply any point-wise function (`transformLooped` keeps closed paths closed with non-deterministic transforms)
+- `transformed(fn)` &mdash; apply any point-wise function (`transformedLooped` keeps closed paths closed with non-deterministic transforms)
 - `reversed` &mdash; reverse direction (useful for cutting holes with `CompoundPath`)
-- `centroid` &mdash; the vertex-wise center
+- `centroid` &mdash; the average of all vertices, including the last vertex of an open path. A closing point with the same coordinates as the first counts only once. Curve control points are excluded.
 
 ```ts
 s.background(230, 30, 12)
@@ -509,7 +517,7 @@ Split paths into smaller pieces:
 
 - `segmented` splits a closed path into triangles around its centroid
 - `exploded({ magnitude, scale })` does the same but displaces (`magnitude`) and shrinks (`scale`) each piece
-- `subdivide({ m, n })` splits a path into two along the given vertex/edge indices
+- `subdivide({ m, n })` splits a path into two at the given vertex indices. Use integers with `0 <= m < n` and exclude the repeated closing vertex. For `Path`, indices refer to the starts of edges.
 - `edges` (on `SimplePath`) gives each segment as its own path
 
 ```ts

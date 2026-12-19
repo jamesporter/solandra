@@ -280,7 +280,7 @@ const concepts: CommandMenuItem[] = [
     href: "/docs/paths",
     kind: "concept",
     section: "Paths & Curves",
-    keywords: "polyline points chaiken",
+    keywords: "polyline points chaikin",
   },
   {
     name: "Path",
@@ -294,7 +294,7 @@ const concepts: CommandMenuItem[] = [
     href: "/docs/paths",
     kind: "concept",
     section: "Paths & Curves",
-    keywords: "chaiken subdivide length pointAt segment split",
+    keywords: "chaikin subdivide length pointAt segment split",
   },
   {
     name: "Measuring paths & hit testing",

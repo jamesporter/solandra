@@ -41,7 +41,7 @@ const noiseField = (p: SCanvas) => {
         break
       }
     }
-    p.draw(sp.chaiken({ n: 2 }))
+    p.draw(sp.chaikin({ n: 2 }))
   })
 }
 
@@ -196,7 +196,7 @@ const stackedCurves = (p: SCanvas) => {
       sp.close()
       p.setFillColor(120 + i * 5, 60, 50, 0.85)
 
-      p.fill(sp.chaiken({ n: 5, looped: true }))
+      p.fill(sp.chaikin({ n: 5, looped: true }))
     }
   )
 }
@@ -231,7 +231,7 @@ const stackedCurves2 = (p: SCanvas) => {
             .withAppended(
               paths[i + 1].reversed.transformed(([x, y]) => [x + 0.01, y])
             )
-            .chaiken({ n: 4 })
+            .chaikin({ n: 4 })
         )
       }
     }
@@ -341,7 +341,7 @@ const explosion = (p: SCanvas) => {
       })
       sp.close()
       p.setFillColor(210, 45, 90, 0.2)
-      p.fill(sp.chaiken({ n: 2, looped: true }))
+      p.fill(sp.chaikin({ n: 2, looped: true }))
     })
 
     p.setFillColor(45, 90, 100)
@@ -561,7 +561,7 @@ const poissonPoints2 = (p: SCanvas) => {
   p.setFillColor(165, 70, 30, 0.2)
   p.setStrokeColor(0, 0, 0, 0.7)
   p.lineWidth = 0.0075
-  const path = SimplePath.withPoints(points).chaiken({ n: 4 })
+  const path = SimplePath.withPoints(points).chaikin({ n: 4 })
 
   p.fill(path)
   p.draw(path)
@@ -604,9 +604,9 @@ const fractalRidges = (p: SCanvas) => {
   p.background(30, 30, 12)
   p.lineWidth = 0.004
 
-  p.range({ from: 0.15, to: 0.9, n: 30 }, (y) => {
+  p.range({ from: 0.15, to: 0.9, n: 31 }, (y) => {
     const path = SimplePath.withPoints(
-      p.build(p.range, { from: 0, to: 1, n: 100 }, (x) => {
+      p.build(p.range, { from: 0, to: 1, n: 101 }, (x) => {
         const n = fbm2(x * 2.5, y * 2.5, { octaves: 5, persistence: 0.6 })
         return [x, y * p.meta.bottom + n * 0.08] as Point2D
       })

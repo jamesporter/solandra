@@ -87,3 +87,47 @@ test("the docs contents collapse on narrow viewports", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await expect(contents.getByRole("link", { name: "Shapes" })).toBeVisible()
 })
+
+test("shader examples render images, including a sketch passed as a texture", async ({
+  page,
+}) => {
+  const supported = await page.evaluate(
+    () =>
+      typeof OffscreenCanvas !== "undefined" &&
+      !!new OffscreenCanvas(1, 1).getContext("webgl")
+  )
+  test.skip(!supported, "Offscreen WebGL is unavailable")
+  const errors: Error[] = []
+  page.on("pageerror", (error) => errors.push(error))
+  await page.goto("/docs/shaders")
+  const examples = page.locator("canvas")
+  await expect(examples).toHaveCount(4)
+  await expect
+    .poll(
+      () =>
+        examples.evaluateAll((canvases) =>
+          canvases.every((canvas) => {
+            if (!(canvas instanceof HTMLCanvasElement)) return false
+            const ctx = canvas.getContext("2d")
+            if (!ctx || !canvas.width || !canvas.height) return false
+            const pixel = (fraction: number) =>
+              ctx.getImageData(
+                Math.floor(canvas.width * fraction),
+                Math.floor(canvas.height * fraction),
+                1,
+                1
+              ).data
+            const center = pixel(0.5)
+            const corner = pixel(0.05)
+            return (
+              center[3] > 0 &&
+              corner[3] > 0 &&
+              center.some((value, i) => value !== corner[i])
+            )
+          })
+        ),
+      { timeout: 15000 }
+    )
+    .toBe(true)
+  expect(errors).toEqual([])
+})

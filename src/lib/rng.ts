@@ -210,7 +210,7 @@ export class RNG {
    * Generates a uniformly distributed random integer in the range [0, max).
    * Uses rejection sampling to ensure uniform distribution across the entire range.
    *
-   * @param max - The exclusive upper bound (must be positive)
+   * @param max - The exclusive upper bound, an integer from 1 through 2^32. Use next() for raw 32-bit values.
    * @returns A random integer from 0 (inclusive) to max (exclusive)
    * @example
    * ```ts
@@ -219,10 +219,10 @@ export class RNG {
    * ```
    */
   integer(max: number): number {
-    if (!max) {
-      return this.next()
+    if (!Number.isInteger(max) || max <= 0 || max > 2 ** 32) {
+      throw new RangeError("max must be an integer from 1 to 2^32")
     }
-    max = max >>> 0
+    if (max === 2 ** 32) return this.next()
     if ((max & (max - 1)) === 0) {
       return this.next() & (max - 1) // fast path for power of 2
     }

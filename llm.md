@@ -196,7 +196,7 @@ Solandra provides powerful tools for working with paths, which are sequences of 
 A `SimplePath` is a sequence of points connected by straight lines.
 
 ```ts
-const tilesOfChaiken = (s: SCanvas) => {
+const tilesOfChaikin = (s: SCanvas) => {
   s.forTiling({ n: 6, type: "square", margin: 0.1 }, ([x, y], [dX, dY]) => {
     const midX = x + dX / 2
     const midY = y + dY / 2
@@ -215,7 +215,7 @@ const tilesOfChaiken = (s: SCanvas) => {
       const sp = SimplePath.startAt(points[0])
       points.slice(1).forEach((p) => sp.addPoint(p))
       sp.close()
-      sp.chaiken({ n: 2 + n, looped: true }) // Smooth the path
+      sp.chaikin({ n: 2 + n, looped: true }) // Smooth the path
       s.lineWidth = 0.005
       s.setStrokeColor(190 + x * 100, 90, 40 + y * 10, 0.75 * ((n + 3) / 5))
       s.draw(sp)
@@ -236,7 +236,7 @@ A `SimplePath` can be measured and sampled by distance travelled (not by point i
 ```ts
 const beads = (s: SCanvas) => {
   const wave = SimplePath.withPoints(
-    s.build(s.range, { from: 0.05, to: 0.95, n: 40 }, (x) => [
+    s.build(s.range, { from: 0.05, to: 0.95, n: 41 }, (x) => [
       x,
       0.3 + 0.15 * Math.sin(x * 8),
     ])
@@ -297,8 +297,8 @@ const streamers = (s: SCanvas) => {
 const ribbonsAndContours = (s: SCanvas) => {
   // a line offset each way and joined up: a filled band
   const line = SimplePath.withPoints(
-    s.build(s.range, { n: 14 }, (x) => [x, 0.3 + 0.05 * Math.sin(x * 9)])
-  ).chaiken({ n: 3 })
+    s.build(s.range, { n: 15 }, (x) => [x, 0.3 + 0.05 * Math.sin(x * 9)])
+  ).chaikin({ n: 3 })
   s.fill(
     line
       .offset({ distance: 0.02 })
@@ -308,7 +308,7 @@ const ribbonsAndContours = (s: SCanvas) => {
 
   // stepping the distance instead: contours, each further inside the last
   const outline = new Star({ at: [0.5, 0.7], n: 7, r: 0.25 }).path
-  s.range({ from: 0, to: 0.12, n: 10 }, (d) => {
+  s.range({ from: 0, to: 0.12, n: 11 }, (d) => {
     s.draw(outline.offset({ distance: d }))
   })
 }
@@ -334,7 +334,7 @@ const curves1 = (s: SCanvas) => {
     s.setStrokeColor(20 + x * 40, 90 - 20 * y, 50)
     s.draw(
       Path.startAt([x, y + dY]).addCurveTo([x + dX, y + dY], {
-        polarlity: s.randomPolarity(),
+        polarity: s.randomPolarity(),
         curveSize: x * 2,
         curveAngle: x,
         bulbousness: y,
@@ -400,7 +400,7 @@ const curvify = (s: SCanvas) => {
       new RegularPolygon({ at: s.meta.center, r: 0.3, n: 11 }).path.curvify(
         () => ({
           curveSize: s.gaussian({ mean: 2, sd: 0.5 }),
-          polarlity: s.randomPolarity(),
+          polarity: s.randomPolarity(),
         })
       )
     )
@@ -474,7 +474,7 @@ const vertical = (s: SCanvas) => {
     })
   )
   s.forVertical({ n: 20, margin: 0.1 }, ([x, y], [dX, dY]) => {
-    const points = s.build(s.range, { from: x, to: x + dX, n: 20 }, (vX) => {
+    const points = s.build(s.range, { from: x, to: x + dX, n: 21 }, (vX) => {
       return s.perturb({ at: [vX, y + dY / 2], magnitude: dY / 4 })
     })
     s.lineWidth = 0.01 / s.meta.aspectRatio
@@ -685,7 +685,7 @@ Solandra supports various random number distributions, allowing for more control
 
 - `s.perturb({ at, magnitude })`: Randomly displaces a point.
 - `s.sample(array)`: Selects a random element from an array.
-- `s.shuffle(array)`: Randomizes the order of elements in an array.
+- `s.shuffle(array)`: Reorders the input array in place and returns it.
 - `s.withRandomOrder(...)`: Executes a tiling function in a random order.
 
 ```ts
@@ -848,7 +848,7 @@ const clipping = (s: SCanvas) => {
   const size = Math.min(bottom, right) * 0.8
   s.background(120 + s.t * 50, 40, 90)
   s.lineWidth = 0.005
-  s.range({ from: 1, to: 4, n: 4 }, (n) =>
+  s.range({ from: 1, to: 4, n: 5 }, (n) =>
     s.withTranslation([0.037 * n * n, bottom * 0.037 * n * n], () =>
       s.withScale([0.1 * n, 0.1 * n], () =>
         s.withClipping(new Ellipse({ at: center, w: size, h: size }), () =>
@@ -920,7 +920,7 @@ The `Hatching` shape creates a pattern of parallel lines, which can be used for 
 ```ts
 const hatching = (s: SCanvas) => {
   s.lineWidth = 0.001
-  s.range({ from: 1, to: 0.2, n: 4, inclusive: true }, (n) => {
+  s.range({ from: 1, to: 0.2, n: 5, inclusive: true }, (n) => {
     s.setStrokeColor(215 - n * 75, 90, 10 + n * 30)
     const s = (1.5 + Math.cos(s.t)) / 2
     s.draw(

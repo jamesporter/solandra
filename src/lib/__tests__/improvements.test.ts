@@ -92,17 +92,16 @@ describe("SimplePath.subdivide", () => {
 })
 
 describe("CurveConfig polarity", () => {
-  it("treats polarity the same as the deprecated polarlity", () => {
+  it("defaults to positive polarity", () => {
     const withPolarity = Path.startAt([0, 0]).addCurveTo([1, 0], {
       curveSize: 2,
-      polarity: -1,
+      polarity: 1,
     })
-    const withTypo = Path.startAt([0, 0]).addCurveTo([1, 0], {
+    const withDefault = Path.startAt([0, 0]).addCurveTo([1, 0], {
       curveSize: 2,
-      polarlity: -1,
     })
 
-    expect(trace(withPolarity)).toEqual(trace(withTypo))
+    expect(trace(withPolarity)).toEqual(trace(withDefault))
   })
 
   it("bends to opposite sides for opposite polarities", () => {

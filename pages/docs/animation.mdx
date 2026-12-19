@@ -95,7 +95,7 @@ s.background(210, 50, 12)
 s.lineWidth = 0.004
 s.times(24, (n) => {
   const path = SimplePath.withPoints(
-    s.build(s.range, { from: 0.05, to: 0.95, n: 30 }, (x) => [
+    s.build(s.range, { from: 0.05, to: 0.95, n: 31 }, (x) => [
       x,
       0.5 +
         0.35 *
@@ -104,7 +104,7 @@ s.times(24, (n) => {
     ])
   )
   s.setStrokeColor(150 + n * 5, 70, 60, 0.7)
-  s.draw(path.chaiken({ n: 2 }))
+  s.draw(path.chaikin({ n: 2 }))
 })
 ```
 
@@ -115,7 +115,7 @@ s.times(24, (n) => {
     s.lineWidth = 0.004
     s.times(24, (n) => {
       const path = SimplePath.withPoints(
-        s.build(s.range, { from: 0.05, to: 0.95, n: 30 }, (x) => [
+        s.build(s.range, { from: 0.05, to: 0.95, n: 31 }, (x) => [
           x,
           0.5 +
             0.35 *
@@ -124,7 +124,7 @@ s.times(24, (n) => {
         ])
       )
       s.setStrokeColor(150 + n * 5, 70, 60, 0.7)
-      s.draw(path.chaiken({ n: 2 }))
+      s.draw(path.chaikin({ n: 2 }))
     })
   }}
 />

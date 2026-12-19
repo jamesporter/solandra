@@ -12,16 +12,18 @@ import {
 
 Solandra can render GLSL fragment shaders to images and draw them in a sketch. You can also render a sketch to an image and pass it to a shader.
 
-These APIs are intended for adding textures and image effects to sketches.
+`render`, `renderShader` and `SCanvas.drawImage` are stable APIs. `render` needs an `OffscreenCanvas` with a 2D context. `renderShader` needs an `OffscreenCanvas` with WebGL. You can import Solandra in environments without these features. Calling a renderer without the required support throws `Error`.
 
-> These APIs require a browser with `OffscreenCanvas` support.
+Both renderers default to 2048 by 2048 pixels. Pass positive integer pixel dimensions within the browser's canvas limits. Invalid pixel dimensions such as zero or fractions throw `RangeError`. If shader compilation or linking fails, the error includes the driver's diagnostic when available.
+
+Each render returns a new `ImageBitmap`. You own the bitmap and can reuse it across frames. Call `image.close()` after its last use. Drawing it or supplying it to a shader leaves it open.
 
 ## renderShader
 
 `renderShader({ w, h, shader })` compiles a GLSL fragment shader, renders it offscreen at the given pixel size and returns an `ImageBitmap`. Your shader gets a `u_resolution` uniform, and should set `gl_FragColor` in `main`. Draw the result with `s.drawImage`:
 
 ```ts
-import { renderShader } from "solandra"
+import { renderShader, type SCanvas } from "solandra"
 
 const image = renderShader({
   w: 800,
@@ -54,6 +56,7 @@ const sketch = (s: SCanvas) => {
       `,
     })
     s.drawImage({ image })
+    image.close()
   }}
 />
 
@@ -107,6 +110,7 @@ s.drawImage({ image })
       `,
     })
     s.drawImage({ image })
+    image.close()
   }}
 />
 
@@ -115,7 +119,7 @@ s.drawImage({ image })
 `render({ w, h, sketch, seed, time })` renders a sketch offscreen as an `ImageBitmap`. Pass images to `renderShader` through its `images` option; each becomes a `sampler2D` uniform:
 
 ```ts
-import { render, renderShader } from "solandra"
+import { render, renderShader, Star, type SCanvas } from "solandra"
 
 // 1. draw something with ordinary Solandra
 const source = render({
@@ -142,6 +146,8 @@ const warped = renderShader({
   }
   `,
 })
+
+source.close()
 
 // 3. use it in a final sketch
 const sketch = (s: SCanvas) => {
@@ -173,7 +179,9 @@ const sketch = (s: SCanvas) => {
       }
       `,
     })
+    source.close()
     s.drawImage({ image: warped })
+    warped.close()
   }}
 />
 
@@ -224,6 +232,7 @@ s.withBlendMode("lighten", () => {
       `,
     })
     s.drawImage({ image: texture })
+    texture.close()
     s.withBlendMode("lighten", () => {
       s.times(16, (n) => {
         s.setFillColor(180 + n * 8, 80, 50, 0.6)

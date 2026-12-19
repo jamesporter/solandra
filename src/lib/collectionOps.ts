@@ -3,6 +3,8 @@
  * @module collectionOps
  */
 
+import { checkCount } from "./validation.js"
+
 /**
  * Creates pairs of consecutive elements from an array.
  * For an array [a, b, c, d], returns [[a, b], [b, c], [c, d]].
@@ -31,24 +33,25 @@ export function pairWise<T>(items: T[]): [T, T][] {
  *
  * @template T - The type of elements in the array
  * @param items - The input array
- * @param looped - If true, wraps around to include elements from the start at the end
+ * @param looped - Wrap around each item. A repeated first item (===) keeps its own closing triple.
  * @returns An array of tuples containing consecutive triplets, or empty array if input has fewer than 3 elements
  * @example
  * ```ts
  * tripleWise([1, 2, 3, 4]) // Returns [[1, 2, 3], [2, 3, 4]]
- * tripleWise([1, 2, 3, 4], true) // Returns [[3, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 2]]
+ * tripleWise([1, 2, 3, 4], true) // Returns [[4, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 1]]
  * ```
  */
 export function tripleWise<T>(items: T[], looped?: boolean): [T, T, T][] {
   if (items.length < 3) return []
   const res: [T, T, T][] = []
 
-  if (looped) res.push([items[items.length - 2], items[0], items[1]])
+  const last = items.length - 1
+  const closed = items[0] === items[last]
+  if (looped) res.push([items[closed ? last - 1 : last], items[0], items[1]])
   for (let i = 0; i < items.length - 2; i++) {
     res.push([items[i], items[i + 1], items[i + 2]])
   }
-  if (looped)
-    res.push([items[items.length - 2], items[items.length - 1], items[1]])
+  if (looped) res.push([items[last - 1], items[last], items[closed ? 1 : 0]])
   return res
 }
 
@@ -105,7 +108,8 @@ export function sum(numbers: number[]): number {
  * ```
  */
 export function arrayOf<T>(n: number, init: () => T): T[] {
-  return Array.from({ length: n }, (_) => init())
+  checkCount(n)
+  return Array.from({ length: n }, () => init())
 }
 
 const collectionOps = {

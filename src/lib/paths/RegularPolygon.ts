@@ -12,8 +12,8 @@ export class RegularPolygon implements Traceable {
       a?: number
     }
   ) {
-    if (this.config.n < 3)
-      throw new Error(
+    if (!Number.isFinite(config.n) || config.n < 3)
+      throw new RangeError(
         `Must have at least 3 sides, n was set to ${this.config.n}`
       )
   }

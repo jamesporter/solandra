@@ -66,6 +66,8 @@ s.times(150, () => {
 
 ## Working with collections
 
+`sample([])` and `samples(n, [])` for positive `n` throw `RangeError`. `samples(0, [])` returns an empty array. Sampling leaves the source array intact.
+
 `sample` picks one element from an array, `samples` picks n (with replacement), and `shuffle` reorders an array in place:
 
 ```ts
@@ -222,7 +224,7 @@ s.times(120, (i) => {
     path.addPoint(pt)
   })
   s.setStrokeColor(170 + i, 70, 60, 0.7)
-  s.draw(path.chaiken({ n: 2 }))
+  s.draw(path.chaikin({ n: 2 }))
 })
 ```
 
@@ -239,7 +241,7 @@ s.times(120, (i) => {
         path.addPoint(pt)
       })
       s.setStrokeColor(170 + i, 70, 60, 0.7)
-      s.draw(path.chaiken({ n: 2 }))
+      s.draw(path.chaikin({ n: 2 }))
     })
   }}
 />
@@ -279,9 +281,9 @@ Compare a single octave with several octaves below:
 ```ts
 s.background(30, 30, 12)
 s.lineWidth = 0.004
-s.range({ from: 0.1, to: 0.9, n: 24 }, (y) => {
+s.range({ from: 0.1, to: 0.9, n: 25 }, (y) => {
   const line = SimplePath.withPoints(
-    s.build(s.range, { from: 0, to: 1, n: 80 }, (x) => [
+    s.build(s.range, { from: 0, to: 1, n: 81 }, (x) => [
       x,
       y * s.meta.bottom + fbm2(x * 2.5, y * 2.5, { octaves: 5 }) * 0.07,
     ])
@@ -295,9 +297,9 @@ s.range({ from: 0.1, to: 0.9, n: 24 }, (y) => {
   sketch={(s) => {
     s.background(30, 30, 12)
     s.lineWidth = 0.004
-    s.range({ from: 0.1, to: 0.9, n: 24 }, (y) => {
+    s.range({ from: 0.1, to: 0.9, n: 25 }, (y) => {
       const line = SimplePath.withPoints(
-        s.build(s.range, { from: 0, to: 1, n: 80 }, (x) => [
+        s.build(s.range, { from: 0, to: 1, n: 81 }, (x) => [
           x,
           y * s.meta.bottom + fbm2(x * 2.5, y * 2.5, { octaves: 5 }) * 0.07,
         ])
@@ -539,7 +541,11 @@ import { RNG } from "solandra"
 
 const rng = new RNG(42)
 rng.number() // deterministic sequence of numbers in [0, 1)
+rng.integer(6) // 0, 1, 2, 3, 4 or 5
+rng.next() // raw unsigned 32-bit integer
 ```
+
+`integer(max)` excludes `max`. Pass an integer from 1 through `2 ** 32`. Other bounds, including zero, throw `RangeError` without advancing the generator. `SCanvas.uniformRandomInt` includes its upper bound by default and requires a non-empty interval of safe integers.
 
 Next: [Colour, Gradients and Palettes](/docs/colors).
 

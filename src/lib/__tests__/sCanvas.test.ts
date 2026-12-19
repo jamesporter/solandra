@@ -357,7 +357,7 @@ describe("SCanvas", () => {
       const { ctx } = createMockCtx()
       const s = new SCanvas(ctx, { width: 100, height: 100 }, 42)
       const positions: number[] = []
-      s.forVertical({ n: 4 }, ([_, y]) => positions.push(y))
+      s.forVertical({ n: 4 }, ([, y]) => positions.push(y))
       expect(positions).toHaveLength(4)
     })
   })
@@ -400,9 +400,7 @@ describe("SCanvas", () => {
       const s = new SCanvas(ctx, { width: 100, height: 100 }, 42)
       const values: number[] = []
       s.range({ from: 0, to: 1, n: 4 }, (val) => values.push(val))
-      expect(values).toHaveLength(5) // inclusive by default
-      expect(values[0]).toBe(0)
-      expect(values[4]).toBe(1)
+      expect(values).toEqual([0, 1 / 3, 2 / 3, 1])
     })
 
     it("respects inclusive=false", () => {

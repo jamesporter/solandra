@@ -3,6 +3,7 @@
  * @module poissonDisk
  */
 
+import { checkCount, checkPositive } from "./validation.js"
 import { Point2D } from "./types/sol.js"
 import { distance } from "./vectors.js"
 
@@ -14,7 +15,7 @@ import { distance } from "./vectors.js"
  * @param config.width - Width of the sampling region
  * @param config.height - Height of the sampling region
  * @param config.minDist - Minimum distance between any two points
- * @param config.rng - Random number generator function (returns 0-1)
+ * @param config.rng - Random number generator function (returns a value in [0, 1))
  * @param config.k - Number of attempts to place each point (higher = denser, default: 30)
  * @returns Array of generated points
  * @example
@@ -47,7 +48,12 @@ export function poissonDiskPoints({
   k?: number
 }) {
   const pds = new PoissonDiskSampling(width, height, minDist, k)
-  pds.generatePoints(rng)
+  pds.generatePoints(() => {
+    const value = rng()
+    if (!(value >= 0 && value < 1))
+      throw new RangeError("Expected a random value in [0, 1)")
+    return value
+  })
   return pds.points
 }
 
@@ -82,6 +88,10 @@ export class PoissonDiskSampling {
     private minDist: number,
     private k: number
   ) {
+    checkPositive(width, "width")
+    checkPositive(height, "height")
+    checkPositive(minDist, "minDist")
+    checkCount(k, "attempts", 1)
     this.cellSize = this.minDist / Math.sqrt(2)
     this.grid = Array.from(
       { length: Math.ceil(this.height / this.cellSize) },

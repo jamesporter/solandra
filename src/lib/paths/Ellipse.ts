@@ -1,3 +1,4 @@
+import { pathDetail } from "../validation.js"
 import { Point2D } from "../types/sol.js"
 import { Traceable } from "./index.js"
 import { Align, boxCenter } from "./pathUtil.js"
@@ -64,7 +65,7 @@ export class Ellipse implements Traceable {
   }
 
   toPath(detail: number): SimplePath {
-    const d = Math.max(0, Math.floor(detail))
+    const d = pathDetail(detail)
     const { w: width, h: height } = this.config
     const [cX, cY] = this.center
 

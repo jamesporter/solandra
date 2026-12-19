@@ -6,9 +6,9 @@
 
 ![Tiling](./Tiling.png)
 
-### Chaiken
+### Chaikin
 
-![Chaiken](./Chaiken.png)
+![Chaikin](./Chaikin.png)
 
 ### Mondrianish
 

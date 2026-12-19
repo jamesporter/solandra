@@ -1,3 +1,4 @@
+import { pathDetail } from "../validation.js"
 import { Point2D } from "../types/sol.js"
 import { Traceable } from "./index.js"
 import { sampleArc } from "./pathUtil.js"
@@ -49,7 +50,7 @@ export class Arc implements Traceable {
       radius: this.radius,
       startAngle: this.startAngle,
       endAngle: this.endAngle,
-      detail: Math.max(0, Math.floor(detail)),
+      detail: pathDetail(detail),
       antiClockwise: this.antiClockwise,
     })
     return SimplePath.withPoints([this.center, ...points]).close()

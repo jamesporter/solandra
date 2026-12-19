@@ -28,9 +28,25 @@ if (missingFromEsm.length > 0 || missingFromCjs.length > 0) {
 }
 
 for (const mod of [cjs, esm]) {
-  for (const name of ["SCanvas", "RNG", "v", "SimplePath", "Circle"]) {
+  for (const name of [
+    "SCanvas",
+    "RNG",
+    "v",
+    "c",
+    "SimplePath",
+    "Circle",
+    "render",
+    "renderShader",
+  ]) {
     if (mod[name] === undefined) {
       throw new Error(`Expected export "${name}" is missing`)
+    }
+  }
+  for (const helpers of [mod.c, mod.v]) {
+    for (const [name, fn] of Object.entries(helpers)) {
+      if (mod[name] !== fn) {
+        throw new Error(`Missing or inconsistent named helper "${name}"`)
+      }
     }
   }
   const rng = new mod.RNG(42)

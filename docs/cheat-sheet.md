@@ -63,10 +63,10 @@ Solandra uses concise configuration property names where they seem obvious (e.g.
 
 For custom paths there is:
 
-- `SimplePath` for simple straight lines between points (with `chaiken` smoothing available)
+- `SimplePath` for simple straight lines between points (with `chaikin` smoothing available)
 - `Path` allows for curves between points
 
-Many standard shapes can be converted to a primitive `SimplePath` via `.path`. There are then operations which you can perform such as `chaiken` which smooths a path. See the examples.
+Many standard shapes can be converted to a primitive `SimplePath` via `.path`. There are then operations which you can perform such as `chaikin` which smooths a path. See the examples.
 
 A `SimplePath` can also be measured and sampled, everything by distance travelled rather than by point index:
 
@@ -95,7 +95,7 @@ You can use normal Javascript control flow. But Solandra adds some of its own AP
 
 - `times` do something `n` times
 - `downFrom` do something `n` times, but count goes down
-- `range` cover a range in a number of steps
+- `range` visit n evenly spaced values including both endpoints by default
 - `forGrid` cover a 2D grid
 - `doProportion` do something a proportion of times
 - `proportionately` supply a list of proportions and functions to call

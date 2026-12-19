@@ -28,7 +28,7 @@ const tiling = (p: SCanvas) => {
   })
 }
 
-const chaiken = (p: SCanvas) => {
+const chaikin = (p: SCanvas) => {
   const { right, bottom } = p.meta
 
   const midX = right / 2
@@ -48,7 +48,7 @@ const chaiken = (p: SCanvas) => {
     const sp = SimplePath.startAt(points[0])
     points.slice(1).forEach((p) => sp.addPoint(p))
     sp.close()
-    sp.chaiken({ n: 4, looped: true })
+    sp.chaikin({ n: 4, looped: true })
     p.lineWidth = 0.005
     p.setStrokeColor(190 + n, 90, 40, 0.75)
     p.draw(sp)
@@ -99,16 +99,16 @@ const mondrian = (p: SCanvas) => {
 const scriptLike = (p: SCanvas) => {
   const { bottom, aspectRatio } = p.meta
 
-  p.range({ from: 0.1, to: bottom - 0.1, n: 5 }, (m) => {
+  p.range({ from: 0.1, to: bottom - 0.1, n: 6 }, (m) => {
     let points: Point2D[] = []
     p.setStrokeColor(215, 40, 30 - 30 * m)
-    p.range({ from: 0.1, to: 0.9, n: 60 }, (n) => {
+    p.range({ from: 0.1, to: 0.9, n: 61 }, (n) => {
       points.push([
         n + perlin2(n * 45 + m * 67, 20) / 12,
         m + perlin2(n * 100 + m * 100, 0.1) / (6 * aspectRatio),
       ])
     })
-    p.draw(SimplePath.withPoints(points).chaiken({ n: 4 }))
+    p.draw(SimplePath.withPoints(points).chaikin({ n: 4 }))
   })
 }
 
@@ -187,7 +187,7 @@ const randomness2 = (p: SCanvas) => {
 const curves = (p: SCanvas) => {
   p.background(215, 30, 20)
   p.forHorizontal({ n: 75 }, ([x, y], [dX, dY]) => {
-    const vPts = [0, 0, 0, 0].map((_) => p.poisson(5) + 2)
+    const vPts = [0, 0, 0, 0].map(() => p.poisson(5) + 2)
     const total = sum(vPts)
     let nVPts = vPts.map((p) => (dY * p) / total)
     nVPts = [y - 0.1].concat(
@@ -196,7 +196,7 @@ const curves = (p: SCanvas) => {
     const nHPts = nVPts.map((p) => x + dX * 12 * perlin2(10 + p * 60, x * 20))
     const points = zip2(nHPts, nVPts)
     const path = SimplePath.withPoints(points)
-    path.chaiken({ n: 4 })
+    path.chaikin({ n: 4 })
     p.setStrokeColor(p.uniformRandomInt({ from: -40, to: 60 }), 90, 60, 0.95)
     p.draw(path)
   })
@@ -471,7 +471,7 @@ const sketchingCurves = (p: SCanvas) => {
     }
   )
 
-  let curve = SimplePath.withPoints(points).chaiken({ n: 2 })
+  let curve = SimplePath.withPoints(points).chaikin({ n: 2 })
   for (let i = 1; i < 200; i += i / 4) {
     p.draw(curve)
     curve = curve
@@ -913,9 +913,13 @@ const bokeh = (p: SCanvas) => {
 
 const advancedDivisions = (p: SCanvas) => {
   p.background(45, 100, 94)
-  const path = Path.startAt([0.5, p.meta.center[1] - 0.3])
-  p.aroundCircle({ at: p.meta.center, r: 0.3, n: 20 }, (pt, _i) => {
-    path.addCurveTo(pt, { curveSize: p.gaussian({ mean: 1.5, sd: 0.2 }) })
+  const start: Point2D = [0.5, p.meta.center[1] - 0.3]
+  const path = Path.startAt(start)
+  const n = 20
+  p.aroundCircle({ at: p.meta.center, r: 0.3, n }, (pt, i) => {
+    path.addCurveTo(i === n - 1 ? start : pt, {
+      curveSize: p.gaussian({ mean: 1.5, sd: 0.2 }),
+    })
   })
 
   path.subdivide({ m: 0, n: 10 }).forEach((part, i) => {
@@ -939,7 +943,7 @@ const advancedDivisions = (p: SCanvas) => {
 
 const sketches: { name: string; sketch: (p: SCanvas) => void }[] = [
   { sketch: tiling, name: "Tiling" },
-  { sketch: chaiken, name: "Chaiken" },
+  { sketch: chaikin, name: "Chaikin" },
   { sketch: mondrian, name: "Mondrianish" },
   { sketch: scriptLike, name: "Script-ish" },
   { sketch: doodles, name: "Doodles" },

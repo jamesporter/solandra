@@ -70,7 +70,7 @@ const dividing7 = (p: SCanvas) => {
       )
       .map((r) => r.path)
       .flatMap((s) => s.exploded({ scale: 0.9, magnitude: 1 }))
-      .filter((_) => p.random() > 0.2)
+      .filter(() => p.random() > 0.2)
       .map((s) =>
         s
           .scaled(p.gaussian({ mean: 1, sd: 0.2 }))
@@ -197,7 +197,7 @@ const advancedDivisions2 = (p: SCanvas) => {
   path
     .exploded()
     .flatMap((s) => s.exploded())
-    .filter((_) => p.random() < 0.4)
+    .filter(() => p.random() < 0.4)
     .forEach((s) => {
       p.setFillColor(0, 0, 95, p.sample([0.1, 0.2]))
       p.fill(s)
@@ -306,10 +306,10 @@ const pathConversions = (p: SCanvas) => {
 const beadsOnAPath = (p: SCanvas) => {
   p.background(35, 25, 95)
   const wire = SimplePath.withPoints(
-    p.build(p.range, { from: 0, to: 1, n: 40 }, (x) => {
+    p.build(p.range, { from: 0, to: 1, n: 41 }, (x) => {
       return [x, 0.33 + 0.12 * Math.sin(x * 7) + 0.05 * perlin2(x * 3, 0)]
     })
-  ).chaiken({ n: 2 })
+  ).chaikin({ n: 2 })
 
   p.lineWidth = 0.004
   p.setStrokeColor(210, 30, 40)
@@ -400,7 +400,7 @@ const faceted = (p: SCanvas) => {
     )
   )
     .close()
-    .chaiken({ n: 4, looped: true })
+    .chaikin({ n: 4, looped: true })
 
   const tolerances = [0, 0.001, 0.004, 0.01, 0.03, 0.08]
   p.forTiling({ n: 3, type: "square", margin: 0.05 }, (_at, [dX], c, i) => {
@@ -420,11 +420,11 @@ const ribbons = (p: SCanvas) => {
 
   p.times(9, (i) => {
     const line = SimplePath.withPoints(
-      p.build(p.range, { from: -0.02, to: 1.02, n: 14 }, (x) => [
+      p.build(p.range, { from: -0.02, to: 1.02, n: 15 }, (x) => [
         x,
         0.05 + i * 0.07 + 0.03 * perlin2(x * 2.5, i * 1.7),
       ])
-    ).chaiken({ n: 3 })
+    ).chaikin({ n: 3 })
 
     // Join opposite offsets, reversing one edge, to form a closed ribbon.
     const halfWidth = 0.006 + 0.016 * p.random()
@@ -446,7 +446,7 @@ const contours = (p: SCanvas) => {
 
   // Positive offsets move this clockwise outline inwards.
   const outline = new Star({ at: p.meta.center, n: 7, r: 0.3, r2: 0.21 }).path
-  p.range({ from: 0, to: 0.18, n: 20 }, (d) => {
+  p.range({ from: 0, to: 0.18, n: 21 }, (d) => {
     p.setStrokeColor(20 + d * 260, 70, 45)
     p.draw(outline.offset({ distance: d }))
   })
@@ -462,10 +462,10 @@ const offsetBlobs = (p: SCanvas) => {
       )
     )
       .close()
-      .chaiken({ n: 3, looped: true })
+      .chaikin({ n: 3, looped: true })
 
     // Increase the inward offset for each contour.
-    p.range({ from: 0, to: dX * 0.22, n: 6 }, (d) => {
+    p.range({ from: 0, to: dX * 0.22, n: 7 }, (d) => {
       p.setStrokeColor(260 + i * 12, 70, 40 + d * 200, 0.9)
       p.lineWidth = 0.004
       p.draw(blob.offset({ distance: d }))

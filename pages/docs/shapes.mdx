@@ -329,8 +329,10 @@ const circle = new Circle({ at: [0.5, 0.5], r: 0.35 })
 s.times(8, (n) => {
   const path = circle
     .toPath(20)
-    .transformLooped((pt) => s.perturb({ at: pt, magnitude: 0.03 + n * 0.01 }))
-  s.draw(path.chaiken({ n: 3, looped: true }))
+    .transformedLooped((pt) =>
+      s.perturb({ at: pt, magnitude: 0.03 + n * 0.01 })
+    )
+  s.draw(path.chaikin({ n: 3, looped: true }))
 })
 ```
 
@@ -343,10 +345,10 @@ s.times(8, (n) => {
     s.times(8, (n) => {
       const path = circle
         .toPath(20)
-        .transformLooped((pt) =>
+        .transformedLooped((pt) =>
           s.perturb({ at: pt, magnitude: 0.03 + n * 0.01 })
         )
-      s.draw(path.chaiken({ n: 3, looped: true }))
+      s.draw(path.chaikin({ n: 3, looped: true }))
     })
   }}
 />

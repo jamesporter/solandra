@@ -1,3 +1,4 @@
+import { checkSubdivision } from "../validation.js"
 import { Traceable } from "./index.js"
 import { Point2D, Vector2D } from "../types/sol.js"
 import v from "../vectors.js"
@@ -16,8 +17,6 @@ type PathEdge =
 export type CurveConfig = {
   /** Which side of the line the curve bulges towards */
   polarity?: 1 | -1
-  /** @deprecated misspelling kept for backwards compatibility, use `polarity` */
-  polarlity?: 1 | -1
   curveSize?: number
   curveAngle?: number
   bulbousness?: number
@@ -37,7 +36,7 @@ export class Path implements Traceable {
   }
 
   /**
-   * Add a line to a point
+   * Append a line in place and return this path.
    */
   addLineTo = (point: Point2D): Path => {
     this.edges.push({
@@ -50,7 +49,7 @@ export class Path implements Traceable {
   }
 
   /**
-   * Add a curve
+   * Append a curve in place and return this path.
    */
   addCurve = (config: CurveConfig & { to: Point2D }): Path => {
     const { to, ...other } = config
@@ -58,12 +57,12 @@ export class Path implements Traceable {
   }
 
   /**
-   * Add a curve to a target point with optional curve settings.
+   * Append a curve in place and return this path.
    * Use addCurve to pass the target and settings in one object.
    */
   addCurveTo = (point: Point2D, config: CurveConfig = {}): Path => {
     const { curveSize = 1, bulbousness = 1, curveAngle = 0, twist = 0 } = config
-    const polarity = config.polarity ?? config.polarlity ?? 1
+    const polarity = config.polarity ?? 1
 
     const u = v.subtract(point, this.currentPoint)
     const d = v.magnitude(u)
@@ -112,8 +111,9 @@ export class Path implements Traceable {
     return this.transformed((p) => v.add(c, v.scale(v.subtract(p, c), scale)))
   }
 
+  /** Return a new path tracing all edges in the opposite order and direction. */
   get reversed(): Path {
-    const newPath = new Path(this.currentPoint)
+    const newPath = new Path(this.edges[0]?.from ?? this.currentPoint)
     const newEdges = this.edges.map((e: PathEdge): PathEdge => {
       switch (e.kind) {
         case "line":
@@ -128,7 +128,7 @@ export class Path implements Traceable {
           }
       }
     })
-    newPath.edges = newEdges
+    newPath.edges = newEdges.reverse()
     return newPath
   }
 
@@ -136,15 +136,16 @@ export class Path implements Traceable {
    * Vertex-wise centroid
    */
   get centroid(): Point2D {
-    return centroid(this.edges.map((e) => e.from))
+    return centroid([...this.edges.map((e) => e.from), this.currentPoint])
   }
 
   /**
    * Split the path into triangular segments, around the centroid
    */
   get segmented(): Path[] {
+    if (this.edges.length < 2)
+      throw new RangeError("Must have at least 2 edges")
     const c = this.centroid
-    if (this.edges.length < 2) throw new Error("Must have at least 2 edges")
     const paths: Path[] = []
     for (let e of this.edges) {
       const newPath = new Path(e.to)
@@ -173,42 +174,41 @@ export class Path implements Traceable {
     })
   }
 
-  /**
-   * A new path transforming the current one in a pointwise manner
-   * @param transform
-   */
+  /** Return a new path, transforming each shared vertex once. */
   transformed(transform: (point: Point2D) => Point2D): Path {
-    const newPath = new Path(this.currentPoint)
-
-    newPath.edges = this.edges.map((e): PathEdge => {
-      switch (e.kind) {
-        case "cubic":
-          return {
-            kind: "cubic",
-            from: transform(e.from),
-            to: transform(e.to),
-            control1: transform(e.control1),
-            control2: transform(e.control2),
-          }
-        case "line":
-          return {
-            kind: "line",
-            from: transform(e.from),
-            to: transform(e.to),
-          }
+    const newPath = new Path(
+      transform(this.edges[0]?.from ?? this.currentPoint)
+    )
+    for (const edge of this.edges) {
+      const from = newPath.currentPoint
+      const to = transform(edge.to)
+      if (edge.kind === "line") {
+        newPath.addLineTo(to)
+      } else {
+        newPath.edges.push({
+          kind: "cubic",
+          from,
+          to,
+          control1: transform(edge.control1),
+          control2: transform(edge.control2),
+        })
+        newPath.currentPoint = to
       }
-    })
+    }
     return newPath
   }
 
+  /** Return a transformed copy with the closing point set to its first vertex. */
   transformedLooped(transform: (point: Point2D) => Point2D): Path {
     const newPath = this.transformed(transform)
 
+    if (newPath.edges.length === 0) return newPath
     const lastEdge = newPath.edges[newPath.edges.length - 1]
     const firstEdge = newPath.edges[0]
 
     // ensure loops even if transform were non deterministic
     lastEdge.to = [...firstEdge.from]
+    newPath.currentPoint = lastEdge.to
 
     return newPath
   }
@@ -228,12 +228,8 @@ export class Path implements Traceable {
    * @param config
    */
   subdivide(config: { m: number; n: number; curve?: CurveConfig }): Path[] {
-    const l = this.edges.length
     const { n, m } = config
-    if (m > n || n >= l || m >= l || n < 0 || m < 0)
-      throw new Error(
-        "Requires two indices, ordered, each less than the total edges in this path"
-      )
+    checkSubdivision(m, n, this.edges.length)
     const es1 = this.edges.slice(m, n)
     const es2 = [...this.edges.slice(n), ...this.edges.slice(0, m)]
 
@@ -244,8 +240,7 @@ export class Path implements Traceable {
       path1.edges = es1
       path2.edges = es2
 
-      const polarity: 1 | -1 =
-        config.curve.polarity ?? config.curve.polarlity ?? 1
+      const polarity: 1 | -1 = config.curve.polarity ?? 1
 
       path1.addCurveTo(es1[0].from, config.curve)
       path2.addCurveTo(es2[0].from, {
@@ -267,6 +262,7 @@ export class Path implements Traceable {
   }
 
   traceIn = (ctx: CanvasRenderingContext2D) => {
+    if (this.edges.length === 0) return
     const { from } = this.edges[0]
     ctx.moveTo(...from)
     for (let edge of this.edges) {

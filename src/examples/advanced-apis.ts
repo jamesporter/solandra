@@ -58,7 +58,8 @@ const transformingPaths = (p: SCanvas) => {
   const [cX, cY] = center
   const r = 0.3 * Math.min(bottom, right)
   const path = Path.startAt([cX + r * Math.cos(p.t), cY + r * Math.sin(p.t)])
-  p.times(33, (n) => {
+  p.times(32, (i) => {
+    const n = (i + 1) % 32
     path.addCurveTo(
       [
         cX + (n % 2 === 0 ? 1 : 0.8) * r * Math.cos(p.t + (n * Math.PI) / 16),

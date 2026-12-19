@@ -1,3 +1,4 @@
+import { pathDetail } from "../validation.js"
 import { Point2D } from "../types/sol.js"
 import { Traceable } from "./index.js"
 import { SimplePath } from "./SimplePath.js"
@@ -59,7 +60,7 @@ export class RoundedRect implements Traceable {
   }
 
   toPath(detail: number): SimplePath {
-    const d = Math.max(0, Math.floor(detail))
+    const d = pathDetail(detail)
     const r = this.cornerRadius
     const [x1, y1] = this.at
     const x2 = x1 + this.w

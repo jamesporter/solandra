@@ -63,10 +63,19 @@ describe("RNG", () => {
       expect(seen.size).toBe(5)
     })
 
-    it("falls back to a raw 32 bit value when max is 0", () => {
-      const n = new RNG(14).integer(0)
-      expect(n).toBeGreaterThanOrEqual(0)
-      expect(n).toBeLessThanOrEqual(0xffffffff)
+    it.each([0, -1, 1.5, NaN, Infinity, 2 ** 32 + 1])(
+      "rejects max %s without advancing the generator",
+      (max) => {
+        const rng = new RNG(14)
+        expect(() => rng.integer(max)).toThrow(RangeError)
+        expect(rng.next()).toBe(new RNG(14).next())
+      }
+    )
+
+    it("supports the full unsigned range", () => {
+      const rng = new RNG(14)
+      const raw = new RNG(14)
+      for (let i = 0; i < 20; i++) expect(rng.integer(2 ** 32)).toBe(raw.next())
     })
   })
 
