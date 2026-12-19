@@ -138,11 +138,11 @@ s.withClipping(new Circle({ at: [0.5, 0.5], r: 0.4 }), () => {
     const y = 0.05 + n * 0.025
     s.draw(
       SimplePath.withPoints(
-        s.build(s.range, { from: -0.1, to: 1.1, n: 20 }, (x) => [
+        s.build(s.range, { from: -0.1, to: 1.1, n: 21 }, (x) => [
           x,
           y + 0.02 * Math.sin(x * 12 + n),
         ])
-      ).chaiken({ n: 2 })
+      ).chaikin({ n: 2 })
     )
   })
 })
@@ -159,11 +159,11 @@ s.withClipping(new Circle({ at: [0.5, 0.5], r: 0.4 }), () => {
         const y = 0.05 + n * 0.025
         s.draw(
           SimplePath.withPoints(
-            s.build(s.range, { from: -0.1, to: 1.1, n: 20 }, (x) => [
+            s.build(s.range, { from: -0.1, to: 1.1, n: 21 }, (x) => [
               x,
               y + 0.02 * Math.sin(x * 12 + n),
             ])
-          ).chaiken({ n: 2 })
+          ).chaikin({ n: 2 })
         )
       })
     })

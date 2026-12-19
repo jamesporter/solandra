@@ -16,7 +16,7 @@ const blob = (p: SCanvas) => {
       )
     )
       .close()
-      .chaiken({ n: 3, looped: true })
+      .chaikin({ n: 3, looped: true })
   )
 
   paths.forEach((pt) => {
@@ -53,7 +53,7 @@ const lissajous = (p: SCanvas) => {
     ])
   }
 
-  p.draw(sp.chaiken({ n: 3 }))
+  p.draw(sp.chaikin({ n: 3 }))
 }
 
 const lowResAnimation = (p: SCanvas) => {

@@ -1,3 +1,4 @@
+import { checkCount, checkPositive } from "../validation.js"
 import { Traceable } from "./index.js"
 import { Point2D } from "../types/sol.js"
 import v from "../vectors.js"
@@ -19,6 +20,8 @@ export class Spiral implements Traceable {
     n: number
     rate?: number
   }) {
+    checkCount(n)
+    checkPositive(l, "segment length")
     this.path = SimplePath.withPoints([])
     let a = sA
     let r = l

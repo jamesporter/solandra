@@ -3,6 +3,7 @@
  * @module util
  */
 
+import { checkCount } from "./validation.js"
 import { Point2D } from "./types/sol.js"
 
 /**
@@ -94,6 +95,8 @@ export const scaler = ({
 }: ScaleConfig): ((n: number) => number) => {
   const rangeS = maxRange - minRange
   const domainS = maxDomain - minDomain
+  if (!Number.isFinite(domainS) || domainS === 0)
+    throw new RangeError("Scaler domain must have a finite non-zero span")
   return (n) => minRange + (rangeS * (n - minDomain)) / domainS
 }
 
@@ -155,7 +158,7 @@ export const isoTransform = (height: number) => {
  *
  * @param points - Array of 2D points
  * @returns The centroid point (average of all x and y coordinates)
- * @throws Error if the points array is empty
+ * @throws RangeError if the points array is empty
  * @example
  * ```ts
  * const center = centroid([[0, 0], [1, 0], [1, 1], [0, 1]]) // Returns [0.5, 0.5]
@@ -169,7 +172,7 @@ export const isoTransform = (height: number) => {
 export const centroid = (points: Point2D[]): Point2D => {
   const n = points.length
   if (n === 0) {
-    throw new Error("centroid must have at least one point")
+    throw new RangeError("centroid must have at least one point")
   } else if (n === 1) {
     return points[0]
   } else {
@@ -274,7 +277,7 @@ export const triTransform = ({ s }: { s: number }) => {
  * @param config.n - How many proportions to produce (at least 1)
  * @param config.inclusive - Whether to include 1 (default: true)
  * @returns An array of n proportions
- * @throws Error if fewer than one proportion is requested
+ * @throws RangeError if fewer than one proportion is requested
  * @example
  * ```ts
  * evenProportions({ n: 3 }) // Returns [0, 0.5, 1]
@@ -288,7 +291,7 @@ export const evenProportions = ({
   n: number
   inclusive?: boolean
 }): number[] => {
-  if (n < 1) throw new Error(`Must have at least one point, n was set to ${n}`)
+  checkCount(n, "points", 1)
   if (n === 1) return [0]
   const d = inclusive ? n - 1 : n
   return Array.from({ length: n }, (_, i) => i / d)

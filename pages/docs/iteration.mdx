@@ -13,6 +13,16 @@ import {
 
 Solandra provides loops for grids, rows, circles and paths. Callbacks receive positions, sizes and centres in canvas coordinates.
 
+## Counts and rounding
+
+Use whole numbers for predictable counts and spacing. Counts must be finite and non-negative. Invalid counts throw `RangeError`. Zero repetitions, rows, columns or circle points run no callbacks. Sampling with `range`, `alongPath` or `pointsAlong` requires at least one value. Radial tiling requires at least one ring and sector, and symmetry requires at least one copy.
+
+For fractional counts within the allowed range, Solandra keeps each helper's rounding convention.
+
+- `times(2.5, cb)` visits 0, 1 and 2. `downFrom(2.5, cb)` visits 2.5, 1.5 and 0.5. `aroundCircle`, `forHorizontal`, `forVertical`, `samples`, `flowLine` steps and `chaikin` iterations also round the number of repetitions up. `forTiling` rounds up on each axis, except that square tiles round the calculated row count down.
+- `arrayOf`, `evenProportions`, `pointsAlong`, `alongPath`, `range`, polygon side counts and noise octaves round down. Spacing can still use the original fraction, so the last sample may fall short of the endpoint.
+- `palette` steps and analogous harmony counts round up. Monochrome harmony counts round down. Shape `toPath` detail rounds down with a minimum of zero.
+
 ## forTiling
 
 `forTiling` divides the canvas into an `n`-column grid. Each callback receives `(point, delta, center, index)`:
@@ -132,7 +142,7 @@ s.forGrid({ minX: 1, maxX: 9, minY: 1, maxY: 9 }, ([x, y], i) => {
 
 ## times, downFrom and range
 
-`times(n, cb)` counts from 0 to n &minus; 1. `downFrom(n, cb)` counts from n to 1. `range({ from, to, n }, cb)` visits n values across an interval, including both ends by default:
+`times(n, cb)` counts from 0 to n &minus; 1. `downFrom(n, cb)` counts from n to 1. `range({ from, to, n }, cb)` visits `n` values, including both ends by default. For example, `range({ n: 3 }, cb)` visits 0, 0.5 and 1. With `n: 1` it visits only `from`. Set `inclusive: false` to omit `to` and keep the same count.
 
 ```ts
 s.background(230, 40, 12)
@@ -386,6 +396,8 @@ s.withRandomOrder(
 />
 
 ## Choosing at random: proportionately and doProportion
+
+`doProportion` takes a probability from 0 to 1. `proportionately` and `Rect.split` accept finite non-negative weights with a finite positive total. Empty lists, all-zero weights and out-of-range probabilities throw `RangeError`.
 
 `doProportion(p, cb)` runs the callback with probability `p`. `proportionately` chooses a callback by weight; the weights do not need to sum to 1:
 

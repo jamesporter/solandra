@@ -1,3 +1,4 @@
+import { createOffscreenCanvas } from "./offscreen.js"
 import { ShaderInclude, shaderLib } from "./shaderLib.js"
 
 const vertexShaderCode = /* glsl */ `
@@ -55,12 +56,13 @@ export function renderShader({
   shader: string
   images?: Record<string, ImageBitmap>
   includes?: ShaderInclude[]
-}) {
-  const offscreen = new OffscreenCanvas(w, h)
+}): ImageBitmap {
+  const offscreen = createOffscreenCanvas(w, h)
 
   const gl = offscreen.getContext("webgl", { preserveDrawingBuffer: true })
 
-  if (!gl) throw new Error("Unable to create OffscreenCanvas context")
+  if (!gl)
+    throw new Error("renderShader requires an OffscreenCanvas WebGL context")
 
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
 
@@ -68,6 +70,7 @@ export function renderShader({
   gl.clear(gl.COLOR_BUFFER_BIT)
 
   const buffer = gl.createBuffer()
+  if (!buffer) throw new Error("Could not create WebGL vertex buffer")
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(
     gl.ARRAY_BUFFER,
@@ -77,35 +80,50 @@ export function renderShader({
     gl.STATIC_DRAW
   )
 
-  const vertexShader = gl.createShader(gl.VERTEX_SHADER)!
+  const vertexShader = gl.createShader(gl.VERTEX_SHADER)
+  if (!vertexShader) throw new Error("Could not create WebGL vertex shader")
   gl.shaderSource(vertexShader, vertexShaderCode)
   gl.compileShader(vertexShader)
 
-  const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER)!
+  const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER)
+  if (!fragmentShader) throw new Error("Could not create WebGL fragment shader")
   const code = fragmentShaderCode(shader, Object.keys(images), includes)
   gl.shaderSource(fragmentShader, code)
   gl.compileShader(fragmentShader)
 
-  const program = gl.createProgram()!
+  const program = gl.createProgram()
+  if (!program) throw new Error("Could not create WebGL program")
   gl.attachShader(program, vertexShader)
   gl.attachShader(program, fragmentShader)
   gl.linkProgram(program)
+  // Drivers can log warnings for valid shaders. Only failed status is fatal.
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    for (const [stage, source] of [
+      ["Vertex", vertexShader],
+      ["Fragment", fragmentShader],
+    ] as const) {
+      if (!gl.getShaderParameter(source, gl.COMPILE_STATUS)) {
+        throw new Error(
+          `${stage} shader compilation failed: ${gl.getShaderInfoLog(source) ?? ""}`
+        )
+      }
+    }
+    throw new Error(
+      `Shader program linking failed: ${gl.getProgramInfoLog(program) ?? ""}`
+    )
+  }
   gl.useProgram(program)
 
   const positionLocation = gl.getAttribLocation(program, "a_position")
   gl.enableVertexAttribArray(positionLocation)
   gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0)
 
-  const error = gl.getShaderInfoLog(fragmentShader)
-  if (error) {
-    throw error
-  }
-
   const locationURes = gl.getUniformLocation(program, "u_resolution")
   gl.uniform2f(locationURes, gl.drawingBufferWidth, gl.drawingBufferHeight)
 
-  Object.entries(images).map(([name, image], i) => {
+  Object.entries(images).forEach(([name, image], i) => {
     const texture = gl.createTexture()
+    if (!texture) throw new Error("Could not create WebGL texture")
 
     gl.activeTexture(gl.TEXTURE0 + i)
     gl.bindTexture(gl.TEXTURE_2D, texture)

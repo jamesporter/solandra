@@ -66,6 +66,20 @@ p.forTiling({ n: 20, margin: 0.1, type: "square" }, ([x, y], [dX, dY]) => {
 
 ![New in 0.18: Palettes](public/images/5.png)
 
+## Public API
+
+Import from `solandra` in both JavaScript and TypeScript. The package root is the supported API for canvases, shapes, paths, gradients, colour, noise, randomness, rendering, utilities and their exported types. Internal source files and the gallery components are outside that API.
+
+```ts
+import { SCanvas, SimplePath, add, v, pairWise, c } from "solandra"
+```
+
+Vector and collection helpers are available individually and through `v` and `c`. For example, `add` and `v.add` are the same function. `render`, `renderShader` and `SCanvas.drawImage` are stable. Offscreen rendering requires `OffscreenCanvas` and shader rendering also needs WebGL.
+
+- [Path operations](https://solandra.amimetic.co.uk/docs/paths) explain which methods change the original path. For example, `chaikin` smooths in place and `transformedLooped` returns a new path.
+- [Iteration](https://solandra.amimetic.co.uk/docs/iteration) covers counts and endpoints. Invalid counts, empty selections and invalid weights throw `RangeError`. A request for zero samples returns an empty array.
+- [0.26 migration notes](https://solandra.amimetic.co.uk/docs/release-notes) cover the removed spellings, new range counts and geometry fixes.
+
 ## Use with AI
 
 There is a lot more graphics code out there which uses verbose, tedious APIs. To leverage LLMs with Solandra you will want to tell them about how Solandra works. You can copy and paste [llm.md](./llm.md) into your projects and markdown slash/custom command files. For example with e.g. Claude Code the following approach should work well for a 'daily sketches' project, providing a new slash command `new-sketch`.

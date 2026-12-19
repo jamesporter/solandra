@@ -4,6 +4,7 @@
  * @module noise
  */
 
+import { checkCount, checkPositive } from "./validation.js"
 import { dot } from "./vectors.js"
 
 /**
@@ -162,7 +163,7 @@ export function perlin2(ax: number, ay: number) {
  * @param config.lacunarity - Frequency multiplier per octave
  * (default: 2, i.e. each octave has twice the frequency)
  * @returns A noise value approximately in the range [-1, 1]
- * @throws Error if fewer than one octave is requested
+ * @throws RangeError if fewer than one octave is requested
  * @example
  * ```ts
  * // Cloud texture with five octaves
@@ -187,10 +188,7 @@ export function fbm2(
 ): number {
   const { octaves = 4, persistence = 0.5, lacunarity = 2 } = config
   const n = Math.floor(octaves)
-  if (n < 1)
-    throw new Error(
-      `Must have at least one octave, octaves was set to ${octaves}`
-    )
+  checkCount(n, "octaves", 1)
 
   let total = 0
   // the first octave always has amplitude 1, so this can never be zero
@@ -248,6 +246,7 @@ export function curl2(
   } = {}
 ): [number, number] {
   const { epsilon = 0.0001, octaves = 1, persistence, lacunarity } = config
+  checkPositive(epsilon, "epsilon")
 
   const n = (x: number, y: number) =>
     fbm2(x, y, { octaves, persistence, lacunarity })
@@ -336,11 +335,13 @@ function worleyNearest(
   id: number
 } {
   const { jitter = 1, metric = "euclidean" } = config
-  if (jitter < 0 || jitter > 1)
-    throw new Error(`Jitter must be between 0 and 1, was ${jitter}`)
+  if (!Number.isFinite(jitter) || jitter < 0 || jitter > 1)
+    throw new RangeError(`Jitter must be between 0 and 1, was ${jitter}`)
 
   const cX = Math.floor(ax)
   const cY = Math.floor(ay)
+  if (!Number.isSafeInteger(cX) || !Number.isSafeInteger(cY))
+    throw new RangeError("Invalid Worley cell coordinates")
 
   let f1 = Infinity
   let f2 = Infinity
@@ -349,8 +350,10 @@ function worleyNearest(
   let id = 0
 
   // Search this grid cell and its eight neighbours.
-  for (let i = cX - 1; i <= cX + 1; i++) {
-    for (let j = cY - 1; j <= cY + 1; j++) {
+  for (let dx = -1; dx <= 1; dx++) {
+    const i = cX + dx
+    for (let dy = -1; dy <= 1; dy++) {
+      const j = cY + dy
       const point = worleyPoint(i, j, jitter)
       const d = worleyDistance(point.at[0] - ax, point.at[1] - ay, metric)
       if (d < f1) {
@@ -385,7 +388,7 @@ function worleyNearest(
  * @param config.metric - `"euclidean"` (default) for round cells,
  * `"manhattan"` for diamonds, `"chebyshev"` for squares
  * @returns A distance in grid units, not clamped to [0, 1]
- * @throws Error if jitter is outside [0, 1]
+ * @throws RangeError if jitter is outside [0, 1]
  * @example
  * ```ts
  * // Cobbles: dark in the middle of each cell, light at the edges
@@ -434,7 +437,7 @@ export function worley2(
  * @returns The cell's integer coordinates, its feature point, a stable id for
  * it (an integer in [0, 65535]), and the
  * distances to the nearest and second nearest feature points
- * @throws Error if jitter is outside [0, 1]
+ * @throws RangeError if jitter is outside [0, 1]
  * @example
  * ```ts
  * // A mosaic: every tile takes the colour of the cell it falls in

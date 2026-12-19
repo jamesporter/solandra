@@ -144,7 +144,7 @@ describe("SimplePath", () => {
 
     it("keeps loops closed under a non deterministic transform", () => {
       let i = 0
-      const path = square().transformLooped(([x, y]) => [x + i++, y])
+      const path = square().transformedLooped(([x, y]) => [x + i++, y])
       expect(path.points[path.points.length - 1]).toEqual(path.points[0])
     })
 
@@ -181,13 +181,13 @@ describe("SimplePath", () => {
     })
   })
 
-  describe("chaiken", () => {
+  describe("chaikin", () => {
     it("smooths by adding points", () => {
       const path = SimplePath.withPoints([
         [0, 0],
         [1, 0],
         [1, 1],
-      ]).chaiken({ n: 1 })
+      ]).chaikin({ n: 1 })
       expect(path.points.length).toBeGreaterThan(3)
       // endpoints preserved for an unlooped path
       expect(path.points[0]).toEqual([0, 0])
@@ -195,7 +195,7 @@ describe("SimplePath", () => {
     })
 
     it("keeps a looped path closed", () => {
-      const path = square().chaiken({ n: 2, looped: true })
+      const path = square().chaikin({ n: 2, looped: true })
       expect(path.points[0]).toEqual(path.points[path.points.length - 1])
     })
   })

@@ -1,3 +1,4 @@
+import { checkCount, checkSubdivision } from "../validation.js"
 import { Traceable } from "./index.js"
 import { Point2D, Vector2D } from "../types/sol.js"
 import { tripleWise, pairWise } from "../collectionOps.js"
@@ -7,6 +8,7 @@ import { centroid, clamp, convexHull, evenProportions } from "../util.js"
 import { CurveConfig, Path } from "./Path.js"
 
 export class SimplePath implements Traceable {
+  /** Uses the supplied array directly. Callers can also edit points in place. */
   constructor(public points: Point2D[] = []) {}
 
   static startAt(point: Point2D): SimplePath {
@@ -30,7 +32,7 @@ export class SimplePath implements Traceable {
    * @param config.until - Optional stopping condition, called with each new
    * point and its index. Stops after adding the first point that returns true.
    * Use `(at) => !s.inDrawing(at)` to stop at the canvas edge.
-   * @throws Error if a negative number of steps is asked for
+   * @throws RangeError if a negative number of steps is asked for
    * @example
    * ```ts
    * // Curling streamers of noise
@@ -61,7 +63,7 @@ export class SimplePath implements Traceable {
     until?: (at: Point2D, i: number) => boolean
   }): SimplePath {
     const { from, field, n = 100, step = 0.01, until } = config
-    if (n < 0) throw new Error(`Cannot take ${n} steps, n must not be negative`)
+    checkCount(n, "steps")
 
     const points: Point2D[] = [from]
     let at = from
@@ -78,11 +80,13 @@ export class SimplePath implements Traceable {
     return new SimplePath(points)
   }
 
+  /** Append a point in place and return this path. */
   addPoint(point: Point2D): SimplePath {
     this.points.push(point)
     return this
   }
 
+  /** Append the first point in place. An empty path stays empty. */
   close(): SimplePath {
     if (this.points[0]) this.points.push(this.points[0])
     return this
@@ -93,29 +97,41 @@ export class SimplePath implements Traceable {
    * @param config.n Number of smoothing iterations (default: 1)
    * @param config.looped Whether the path is closed (default: false)
    */
-  chaiken({
+  chaikin({
     n = 1,
     looped = false,
   }: {
     n?: number
     looped?: boolean
-  }): SimplePath {
+  } = {}): SimplePath {
+    checkCount(n, "iterations")
+    if (this.points.length < 3 || n === 0) return this
     for (let i = 0; i < n; i++) {
-      this.points = (looped ? [] : this.points.slice(0, 1))
-        .concat(
-          tripleWise(this.points, looped).flatMap(([a, b, c]) => [
-            v.pointAlong(b, a, 0.25),
-            v.pointAlong(b, c, 0.25),
-          ])
-        )
-        .concat(looped ? [] : this.points.slice(this.points.length - 1))
-        .slice(looped ? 1 : 0)
+      const first = this.points[0]
+      const last = this.points[this.points.length - 1]
+      if (looped) {
+        // Cut each edge once, including the closing edge of an open list.
+        const closed = first[0] === last[0] && first[1] === last[1]
+        this.points = pairWise(
+          closed ? this.points : [...this.points, first]
+        ).flatMap(([a, b]) => [
+          v.pointAlong(a, b, 0.25),
+          v.pointAlong(b, a, 0.25),
+        ])
+        this.close()
+      } else {
+        const corners = tripleWise(this.points).flatMap(([a, b, c]) => [
+          v.pointAlong(b, a, 0.25),
+          v.pointAlong(b, c, 0.25),
+        ])
+        this.points = [first, ...corners, last]
+      }
     }
-    if (looped) this.points[0] = this.points[this.points.length - 1]
     return this
   }
 
   traceIn = (ctx: CanvasRenderingContext2D) => {
+    if (this.points.length === 0) return
     const from = this.points[0]
     ctx.moveTo(...from)
     for (let point of this.points.slice(1)) {
@@ -135,6 +151,7 @@ export class SimplePath implements Traceable {
     return this.transformed((p) => v.add(c, v.scale(v.subtract(p, c), scale)))
   }
 
+  /** Replace the points in place and return this path. */
   transformPoints(transform: (point: Point2D) => Point2D): SimplePath {
     this.points = this.points.map(transform)
     return this
@@ -147,7 +164,8 @@ export class SimplePath implements Traceable {
    */
   transformLoopedPoints(transform: (point: Point2D) => Point2D): SimplePath {
     this.points = this.points.map(transform)
-    this.points[this.points.length - 1] = [this.points[0][0], this.points[0][1]]
+    if (this.points.length)
+      this.points[this.points.length - 1] = [...this.points[0]]
     return this
   }
 
@@ -163,8 +181,9 @@ export class SimplePath implements Traceable {
    * Split the path into triangular segments, around the centroid
    */
   get segmented(): SimplePath[] {
+    if (this.points.length < 2)
+      throw new RangeError("Must have at least 2 points")
     const c = this.centroid
-    if (this.points.length < 2) throw new Error("Must have at least 2 points")
     const n = this.points.length - 1
     const paths: SimplePath[] = []
     for (let i = 0; i < n; i++) {
@@ -197,14 +216,14 @@ export class SimplePath implements Traceable {
     })
   }
 
+  /** Return a new path. Treat the input points as read-only in the callback. */
   transformed(transform: (point: Point2D) => Point2D): SimplePath {
     return new SimplePath(this.points.map(transform))
   }
 
-  transformLooped(transform: (point: Point2D) => Point2D): SimplePath {
-    const points = this.points.map(transform)
-    points[points.length - 1] = [points[0][0], points[0][1]]
-    return new SimplePath(points)
+  /** Return a new path with its final point set to the transformed first point. */
+  transformedLooped(transform: (point: Point2D) => Point2D): SimplePath {
+    return new SimplePath(this.points).transformLoopedPoints(transform)
   }
 
   withAppended(other: SimplePath): SimplePath {
@@ -221,19 +240,20 @@ export class SimplePath implements Traceable {
   }
 
   subdivide(config: { m: number; n: number }): SimplePath[] {
-    const l = this.points.length
     const { n, m } = config
-    if (m > n || n >= l || m >= l || n < 0 || m < 0)
-      throw new Error(
-        "Requires two indices, ordered, each less than the total points in this path"
-      )
-    const p1 = [...this.points.slice(m, n + 1), this.points[m]]
-    const p2 = [
-      ...this.points.slice(n - 1),
-      ...this.points.slice(0, m + 1),
-      this.points[n],
+    // Treat an explicit closing point as the first vertex, not an extra one.
+    const first = this.points[0]
+    const last = this.points.at(-1)
+    const closed = first && last && first[0] === last[0] && first[1] === last[1]
+    const end = closed ? this.points.length - 1 : this.points.length
+    checkSubdivision(m, n, end)
+    return [
+      new SimplePath(this.points.slice(m, n + 1)).close(),
+      new SimplePath([
+        ...this.points.slice(n, end),
+        ...this.points.slice(0, m + 1),
+      ]).close(),
     ]
-    return [SimplePath.withPoints(p1), SimplePath.withPoints(p2)]
   }
 
   /**
@@ -241,7 +261,8 @@ export class SimplePath implements Traceable {
    * @param style
    */
   curvify(style: (i: number) => CurveConfig | null): Path {
-    if (this.points.length < 2) throw new Error("Must have at least 2 points")
+    if (this.points.length < 2)
+      throw new RangeError("Must have at least 2 points")
     const startAt = this.points[0]
     const path = Path.startAt(startAt)
     for (let i = 0; i < this.points.length - 1; i++) {
@@ -280,7 +301,7 @@ export class SimplePath implements Traceable {
     t: number
   } {
     if (this.points.length === 0)
-      throw new Error("Cannot sample a path with no points")
+      throw new RangeError("Cannot sample a path with no points")
     if (this.points.length === 1)
       return { from: this.points[0], to: this.points[0], t: 0 }
 
@@ -307,7 +328,7 @@ export class SimplePath implements Traceable {
    *
    * @param proportion Where along the path, 0 is the start and 1 the end.
    * Values outside that range are clamped.
-   * @throws Error if the path has no points
+   * @throws RangeError if the path has no points
    * @example
    * ```ts
    * const path = SimplePath.withPoints([[0, 0], [1, 0], [1, 1]])
@@ -325,7 +346,7 @@ export class SimplePath implements Traceable {
    *
    * @param proportion Where along the path, 0 is the start and 1 the end.
    * Values outside that range are clamped.
-   * @throws Error if the path has no points
+   * @throws RangeError if the path has no points
    * @example
    * ```ts
    * const path = SimplePath.withPoints([[0, 0], [1, 0]])
@@ -344,7 +365,7 @@ export class SimplePath implements Traceable {
    * @param config.n Number of points (at least 1)
    * @param config.inclusive Whether to include the end point (default: true).
    * Pass false for a closed path, where the end is the start again.
-   * @throws Error if the path has no points, or fewer than one point is asked for
+   * @throws RangeError if the path has no points, or fewer than one point is asked for
    * @example
    * ```ts
    * // Ten circles spread evenly along a wiggly path
@@ -359,7 +380,7 @@ export class SimplePath implements Traceable {
    * Returns the smallest axis-aligned box containing all path points.
    * The result can be passed to `new Rect(...)`.
    *
-   * @throws Error if the path has no points
+   * @throws RangeError if the path has no points
    * @example
    * ```ts
    * const path = SimplePath.withPoints([[0.2, 0.3], [0.6, 0.1], [0.4, 0.9]])
@@ -371,7 +392,9 @@ export class SimplePath implements Traceable {
    */
   get boundingBox(): { at: Point2D; w: number; h: number } {
     if (this.points.length === 0)
-      throw new Error("Cannot take the bounding box of a path with no points")
+      throw new RangeError(
+        "Cannot take the bounding box of a path with no points"
+      )
 
     let [minX, minY] = this.points[0]
     let [maxX, maxY] = this.points[0]
@@ -452,18 +475,18 @@ export class SimplePath implements Traceable {
    * @param config - Configuration
    * @param config.tolerance - Maximum distance of removed points from the
    * simplified line (default: 0.01, or 1% of the canvas width)
-   * @throws Error if a negative tolerance is given
+   * @throws RangeError if a negative tolerance is given
    * @example
    * ```ts
-   * const wiggly = SimplePath.withPoints(points).chaiken({ n: 4 })
+   * const wiggly = SimplePath.withPoints(points).chaikin({ n: 4 })
    * wiggly.simplified({ tolerance: 0.002 }) // same shape, fewer points
    * wiggly.simplified({ tolerance: 0.05 }) // angular, faceted version
    * ```
    */
   simplified(config: { tolerance?: number } = {}): SimplePath {
     const { tolerance = 0.01 } = config
-    if (tolerance < 0)
-      throw new Error(`Tolerance must not be negative, was ${tolerance}`)
+    if (!Number.isFinite(tolerance) || tolerance < 0)
+      throw new RangeError(`Tolerance must not be negative, was ${tolerance}`)
     if (this.points.length < 3) return new SimplePath(this.points.slice())
 
     const keep = (from: number, to: number): Point2D[] => {
@@ -501,7 +524,7 @@ export class SimplePath implements Traceable {
   /**
    * Returns the smallest convex polygon enclosing all path points, as a closed path.
    *
-   * @throws Error if the path has no points
+   * @throws RangeError if the path has no points
    * @example
    * ```ts
    * // Wrap a scattered cloud of points
@@ -512,7 +535,9 @@ export class SimplePath implements Traceable {
    */
   get convexHull(): SimplePath {
     if (this.points.length === 0)
-      throw new Error("Cannot take the convex hull of a path with no points")
+      throw new RangeError(
+        "Cannot take the convex hull of a path with no points"
+      )
     return SimplePath.withPoints(convexHull(this.points)).close()
   }
 
@@ -530,28 +555,30 @@ export class SimplePath implements Traceable {
    * quarter turn clockwise from the direction of travel
    * @param config.miterLimit - Maximum corner extension as a multiple of the
    * offset distance (default: 4)
-   * @throws Error if the path has fewer than two distinct points, or the miter
+   * @throws RangeError if the path has fewer than two distinct points, or the miter
    * limit is less than 1
    * @example
    * ```ts
    * // A ribbon either side of a wiggly line
-   * const line = SimplePath.withPoints(points).chaiken({ n: 3 })
+   * const line = SimplePath.withPoints(points).chaikin({ n: 3 })
    * s.draw(line.offset({ distance: 0.02 }))
    * s.draw(line.offset({ distance: -0.02 }))
    *
    * // Contours inside a shape, each one a little further in
    * const outline = new Star({ at: s.meta.center, n: 5, r: 0.4 }).path
-   * s.range({ from: 0, to: 0.1, n: 8 }, (d) => {
+   * s.range({ from: 0, to: 0.1, n: 9 }, (d) => {
    *   s.draw(outline.offset({ distance: d }))
    * })
    * ```
    */
   offset(config: { distance: number; miterLimit?: number }): SimplePath {
     const { distance, miterLimit = 4 } = config
-    if (miterLimit < 1)
-      throw new Error(`Miter limit must be at least 1, was ${miterLimit}`)
+    if (!Number.isFinite(distance))
+      throw new RangeError("Offset distance must be finite")
+    if (!Number.isFinite(miterLimit) || miterLimit < 1)
+      throw new RangeError(`Miter limit must be at least 1, was ${miterLimit}`)
     if (this.points.length < 2)
-      throw new Error("Cannot offset a path with fewer than two points")
+      throw new RangeError("Cannot offset a path with fewer than two points")
 
     const first = this.points[0]
     const last = this.points[this.points.length - 1]
@@ -562,7 +589,7 @@ export class SimplePath implements Traceable {
       (point, i, all) => i === 0 || v.distance(point, all[i - 1]) > 0
     )
     if (points.length < 2)
-      throw new Error("Cannot offset a path that goes nowhere")
+      throw new RangeError("Cannot offset a path that goes nowhere")
 
     // the unit normal a quarter turn clockwise on screen from the direction of
     // travel

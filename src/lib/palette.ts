@@ -4,6 +4,8 @@
  * @module palette
  */
 
+import { checkCount } from "./validation.js"
+
 /**
  * A 3D point used for RGB color component values.
  */
@@ -102,6 +104,7 @@ export function palette({
   d: Point3D
   steps: number
 }) {
+  checkCount(steps, "steps")
   const colors = []
   for (let i = 0; i < steps; i++) {
     // I don't want to include 2 ends as they will be same colour

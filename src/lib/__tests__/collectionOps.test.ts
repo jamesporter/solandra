@@ -34,10 +34,21 @@ describe("Triplewise", () => {
 
   it("should handle looped mode", () => {
     const result = tripleWise([1, 2, 3, 4], true)
-    // For looped mode, it should wrap around
-    expect(result.length).toBeGreaterThan(0)
-    expect(result).toContainEqual([1, 2, 3])
-    expect(result).toContainEqual([2, 3, 4])
+    expect(result).toEqual([
+      [4, 1, 2],
+      [1, 2, 3],
+      [2, 3, 4],
+      [3, 4, 1],
+    ])
+  })
+
+  it("preserves the closing triple when the first item is repeated", () => {
+    expect(tripleWise([1, 2, 3, 1], true)).toEqual([
+      [3, 1, 2],
+      [1, 2, 3],
+      [2, 3, 1],
+      [3, 1, 2],
+    ])
   })
 
   it("should handle empty array", () => {

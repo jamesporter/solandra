@@ -21,8 +21,9 @@ Points are `[x, y]` tuples. The `v` namespace contains functions for working wit
 ## Vector operations
 
 ```ts
-import { v } from "solandra"
+import { add, v } from "solandra"
 
+add([1, 2], [3, 4]) // [4, 6]
 v.add([1, 2], [3, 4]) // [4, 6]
 v.subtract([5, 7], [2, 3]) // [3, 4]
 v.scale([2, 3], 2) // [4, 6]
@@ -141,12 +142,16 @@ sum([1, 2, 3, 4]) // 10
 arrayOf(3, () => s.randomPoint()) // 3 fresh random points
 ```
 
+Collection helpers leave the input arrays intact. `sum([])` is zero. `pairWise` and `tripleWise` return an empty array when there are too few items to form a group. `zip2` stops at the shorter list.
+
+With `tripleWise([1, 2, 3], true)`, the triples are `[3, 1, 2]`, `[1, 2, 3]` and `[2, 3, 1]`. If you repeat the first item at the end, it gets a closing triple too. Equality uses `===`, so reuse the same reference for objects or tuples.
+
 `pairWise` returns adjacent pairs of points. Use it to style each segment separately:
 
 ```ts
 s.background(40, 30, 95)
 s.lineStyle = { cap: "round" }
-const points = s.build(s.range, { from: 0.1, to: 0.9, n: 14 }, (x) => [
+const points = s.build(s.range, { from: 0.1, to: 0.9, n: 15 }, (x) => [
   x,
   0.5 + 0.3 * Math.sin(x * 9),
 ])
@@ -161,7 +166,7 @@ pairWise(points).forEach(([from, to], i) => {
   sketch={(s) => {
     s.background(40, 30, 95)
     s.lineStyle = { cap: "round" }
-    const points = s.build(s.range, { from: 0.1, to: 0.9, n: 14 }, (x) => [
+    const points = s.build(s.range, { from: 0.1, to: 0.9, n: 15 }, (x) => [
       x,
       0.5 + 0.3 * Math.sin(x * 9),
     ])

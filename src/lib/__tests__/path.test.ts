@@ -77,8 +77,32 @@ describe("Path", () => {
         .addLineTo([1, 0])
         .addCurveTo([1, 1]).reversed
 
-      const ops = recordTrace(reversed).map((c) => c.op)
-      expect(ops).toEqual(["moveTo", "lineTo", "bezierCurveTo"])
+      const calls = recordTrace(reversed)
+      expect(calls.map((c) => c.op)).toEqual([
+        "moveTo",
+        "bezierCurveTo",
+        "lineTo",
+      ])
+      expect(calls[0].args).toEqual([1, 1])
+      expect(calls[1].args.slice(-2)).toEqual([1, 0])
+      expect(calls[2].args).toEqual([0, 0])
+    })
+
+    it("keeps adjacent edges connected when reversing a non-deterministic transform", () => {
+      let i = 0
+      const path = Path.startAt([0, 0])
+        .addLineTo([0, 1])
+        .addLineTo([0, 2])
+        .transformed(([, y]) => [i++, y])
+      const vertices = recordTrace(path).map((call) => call.args)
+      expect(vertices).toEqual([
+        [0, 0],
+        [1, 1],
+        [2, 2],
+      ])
+      expect(recordTrace(path.reversed).map((call) => call.args)).toEqual(
+        vertices.reverse()
+      )
     })
 
     it("keeps loops closed under a non deterministic transform", () => {

@@ -1,3 +1,4 @@
+import { pathDetail } from "../validation.js"
 import { Point2D } from "../types/sol.js"
 import { Traceable } from "./index.js"
 import { SimplePath } from "./SimplePath.js"
@@ -67,7 +68,7 @@ export class HollowArc implements Traceable {
   }
 
   toPath(detail: number): SimplePath {
-    const d = Math.max(0, Math.floor(detail))
+    const d = pathDetail(detail)
 
     const outerPoints = sampleArc({
       center: this.center,

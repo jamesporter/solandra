@@ -79,7 +79,7 @@ const vertical = (p: SCanvas) => {
     })
   )
   p.forVertical({ n: 20, margin: 0.1 }, ([x, y], [dX, dY]) => {
-    const points = p.build(p.range, { from: x, to: x + dX, n: 20 }, (vX) => {
+    const points = p.build(p.range, { from: x, to: x + dX, n: 21 }, (vX) => {
       return p.perturb({ at: [vX, y + dY / 2], magnitude: dY / 4 })
     })
     p.lineWidth = 0.01 / p.meta.aspectRatio
@@ -117,7 +117,7 @@ const flower = (p: SCanvas) => {
   p.setStrokeColor(140, 50, 25)
   p.lineWidth = 0.02
   p.draw(
-    SimplePath.startAt(start).addPoint(second).addPoint(end).chaiken({ n: 3 })
+    SimplePath.startAt(start).addPoint(second).addPoint(end).chaikin({ n: 3 })
   )
 
   p.lineWidth = 0.01
@@ -185,7 +185,7 @@ const curves1 = (p: SCanvas) => {
   })
 }
 
-const tilesOfChaiken = (p: SCanvas) => {
+const tilesOfChaikin = (p: SCanvas) => {
   p.forTiling({ n: 6, type: "square", margin: 0.1 }, ([x, y], [dX, dY]) => {
     const midX = x + dX / 2
     const midY = y + dY / 2
@@ -204,7 +204,7 @@ const tilesOfChaiken = (p: SCanvas) => {
       const sp = SimplePath.startAt(points[0])
       points.slice(1).forEach((p) => sp.addPoint(p))
       sp.close()
-      sp.chaiken({ n: 2 + n, looped: true })
+      sp.chaikin({ n: 2 + n, looped: true })
       p.lineWidth = 0.005
       p.setStrokeColor(190 + x * 100, 90, 40 + y * 10, 0.75 * ((n + 3) / 5))
       p.draw(sp)
@@ -218,7 +218,7 @@ const circle = (p: SCanvas) => {
     const points = p.build(p.aroundCircle, { n: 20 }, (at) => p.perturb({ at }))
     const sp = SimplePath.withPoints(points)
       .close()
-      .chaiken({ n: n + 1, looped: true })
+      .chaikin({ n: n + 1, looped: true })
     p.draw(sp)
   })
 }
@@ -317,7 +317,7 @@ const helloWorld = (p: SCanvas) => {
     {
       from: 0.1,
       to: bottom - 0.1,
-      n: 10,
+      n: 11,
     },
     (n) => {
       p.setStrokeColor(n * aspectRatio * 50, 20, 20, 0.75)
@@ -484,7 +484,7 @@ const gradients5 = (p: SCanvas) => {
   const _hues = [10, 215, 50, 190]
 
   p.background(0, 0, 5)
-  p.forHorizontal({ n: 30 }, (from, [dX, _]) => {
+  p.forHorizontal({ n: 30 }, (from, [dX]) => {
     const to = add(from, [dX * p.poisson(3), 0])
     const l = 60
     p.setFillGradient(
@@ -553,7 +553,7 @@ const transforms3 = (p: SCanvas) => {
   const { bottom: h } = p.meta
   const a = Math.sin(p.t)
   p.forHorizontal({ n: 20, margin: 0.3 }, ([x, _y], [dX, dY]) => {
-    p.range({ from: 0, to: 2 * Math.PI, n: 12 }, (n) =>
+    p.range({ from: 0, to: 2 * Math.PI, n: 13 }, (n) =>
       p.withTranslation([x + dX / 2, (h * n) / 6 + dY / 6], () => {
         p.withRotation(x - n + a, () => {
           p.setFillColor(360 - n * 20, 90, 30, 0.5)
@@ -569,7 +569,7 @@ const clipping = (p: SCanvas) => {
   const size = Math.min(bottom, right) * 0.8
   p.background(120 + p.t * 50, 40, 90)
   p.lineWidth = 0.005
-  p.range({ from: 1, to: 4, n: 4 }, (n) =>
+  p.range({ from: 1, to: 4, n: 5 }, (n) =>
     p.withTranslation([0.037 * n * n, bottom * 0.037 * n * n], () =>
       p.withScale([0.1 * n, 0.1 * n], () =>
         p.withClipping(new Ellipse({ at: center, w: size, h: size }), () =>
@@ -692,7 +692,7 @@ const stars = (p: SCanvas) => {
 
 const hatching = (p: SCanvas) => {
   p.lineWidth = 0.001
-  p.range({ from: 1, to: 0.2, n: 4, inclusive: true }, (n) => {
+  p.range({ from: 1, to: 0.2, n: 5, inclusive: true }, (n) => {
     p.setStrokeColor(215 - n * 75, 90, 10 + n * 30)
     const s = (1.5 + Math.cos(p.t)) / 2
     p.draw(
@@ -1102,7 +1102,7 @@ const colourThemes4 = (p: SCanvas) => {
   const u: Point2D = [cX - r / 3.5, cY - b / 3.5]
   const v: Point2D = [cX + r / 3.5, cY + b / 3.5]
 
-  p.range({ from: -10, to: 10, n: 21 }, (n) => {
+  p.range({ from: -10, to: 10, n: 22 }, (n) => {
     p.setStrokeColorFromSpec(hr(n))
     p.draw(
       Path.startAt(u).addCurveTo(v, {
@@ -1226,7 +1226,7 @@ const sketches: { name: string; sketch: (p: SCanvas) => void }[] = [
   { sketch: vertical, name: "Vertical" },
   { sketch: curves1, name: "Curves Demo" },
   { sketch: flower, name: "Flower" },
-  { sketch: tilesOfChaiken, name: "Tiled Curves" },
+  { sketch: tilesOfChaikin, name: "Tiled Curves" },
   { sketch: circle, name: "Around a Circle" },
   { sketch: arcs, name: "Arcs" },
   { sketch: noise, name: "Noise" },

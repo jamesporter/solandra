@@ -2,7 +2,23 @@ import { DocPageLayout } from "../../src/components/DocPageLayout"
 
 # Release Notes
 
-## Unreleased
+## 0.26.0
+
+### Updating sketches
+
+- Replace `polarlity` with `polarity` in curve options. Rename `SimplePath.chaiken` to `chaikin` and `SimplePath.transformLooped` to `transformedLooped`. The old names have been removed. `transformLoopedPoints` still modifies the original path.
+- `range` now counts values, like `pointsAlong`. For example, `range({ n: 3 })` visits 0, 0.5 and 1. To preserve the spacing of an existing inclusive range, increase `n` by one. Leave exclusive ranges unchanged.
+- `tripleWise(items, true)` now wraps an open list from the last item to the first. Lists that repeat the first item still include its closing triple.
+- Use `rng.next()` for a raw unsigned 32-bit value. `rng.integer(0)` now throws `RangeError`.
+- Expect `RangeError` for invalid counts, non-positive canvas sizes, empty selections, invalid subdivision indices and invalid weights. Use finite non-negative weights with a positive sum.
+- `Path.reversed` now reverses the order and direction of the edges. Adjacent edges in `Path.transformed` share one transformed vertex, so random transforms may consume fewer random numbers. Open paths include their last vertex in the centroid, which can move the centre of rotation or scaling. `SimplePath.subdivide` now starts the second piece at the requested vertex.
+
+### Public exports
+
+- Import vector helpers such as `add` and `rotate` directly from `solandra` or keep using `v`. The `Align` and `ShaderInclude` types are available from the package root.
+- [Shaders and offscreen rendering](/docs/shaders) are stable. Shader compilation and linking failures now throw `Error` with diagnostics. Compiler warnings alone do not stop rendering.
+
+### Other additions since 0.20
 
 - `fbm2`: fractal noise with configurable octaves, persistence and lacunarity.
 - `SimplePath.length`, `pointAt`, `tangentAt` and `pointsAlong`: measure and sample paths by distance. `alongPath` passes each sampled point and angle to a callback.
@@ -21,7 +37,7 @@ import { DocPageLayout } from "../../src/components/DocPageLayout"
 
 ## 0.19.0
 
-- Fragment shader support (see [shader examples](/shaders)).
+- Fragment shader support (see [shader examples](/docs/shaders)).
   - Render a fragment shader to a texture (image) via `renderShader`
   - Render a Solandra sketch to a texture (image) via `render`
   - Pass images into shaders

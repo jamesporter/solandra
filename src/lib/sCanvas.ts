@@ -1,3 +1,4 @@
+import { checkCount, checkPositive, weightTotal } from "./validation.js"
 import { Size, Point2D, Vector2D } from "./types/sol.js"
 import { hsla, ColorSpec } from "./colors.js"
 import { Traceable } from "./paths/index.js"
@@ -52,6 +53,8 @@ export default class SCanvas {
     rngSeed?: number,
     time?: number
   ) {
+    checkPositive(width, "width")
+    checkPositive(height, "height")
     ctx.resetTransform()
     this.aspectRatio = width / height
     // One canvas unit equals the full pixel width.
@@ -82,6 +85,8 @@ export default class SCanvas {
    * Update the canvas scale and bounds for a new pixel size.
    */
   updateSize({ width, height }: { width: number; height: number }) {
+    checkPositive(width, "width")
+    checkPositive(height, "height")
     this.ctx.resetTransform()
     // @ts-ignore Updated internally; readonly for callers.
     this.aspectRatio = width / height
@@ -321,7 +326,11 @@ export default class SCanvas {
       margin = 0,
       order = "columnFirst",
     } = config
+    checkCount(n)
+    if (n === 0) return
     const nY = type === "square" ? Math.floor(n * (1 / this.aspectRatio)) : n
+    checkCount(nY, "row count")
+    if (nY === 0) return
     const deltaX = (1 - margin * 2) / n
 
     const hY =
@@ -381,6 +390,8 @@ export default class SCanvas {
     ) => void
   ) => {
     const { n, margin = 0 } = config
+    checkCount(n)
+    if (n === 0) return
 
     const sX = margin
     const eX = 1 - margin
@@ -426,6 +437,8 @@ export default class SCanvas {
     ) => void
   ) => {
     const { n, margin = 0 } = config
+    checkCount(n)
+    if (n === 0) return
 
     const sX = margin
     const eY = 1 / this.aspectRatio - margin
@@ -474,6 +487,13 @@ export default class SCanvas {
   ) => {
     let k = 0
     const { minX, maxX, minY, maxY, order = "columnFirst" } = config
+    if (
+      ![minX, maxX, minY, maxY].every(Number.isSafeInteger) ||
+      minX > maxX ||
+      minY > maxY
+    ) {
+      throw new RangeError("Grid bounds must be ordered integers")
+    }
 
     const point = (i: number, j: number) => {
       callback([i, j], k)
@@ -557,18 +577,22 @@ export default class SCanvas {
   }
 
   doProportion(p: number, callback: () => void) {
+    if (!Number.isFinite(p) || p < 0 || p > 1)
+      throw new RangeError("Probability must be between 0 and 1")
     if (this.rng.number() < p) {
       callback()
     }
   }
 
   times = (n: number, callback: (n: number) => void) => {
+    checkCount(n)
     for (let i = 0; i < n; i++) {
       callback(i)
     }
   }
 
   downFrom(n: number, callback: (n: number) => void) {
+    checkCount(n)
     for (let i = n; i > 0; i--) {
       callback(i)
     }
@@ -583,6 +607,8 @@ export default class SCanvas {
     callback: (point: Point2D, i: number) => void
   ) => {
     const { n, at: [cX, cY] = [0.5, 0.5 / this.aspectRatio], r = 0.25 } = config
+    checkCount(n)
+    if (n === 0) return
     const da = (Math.PI * 2) / n
 
     let a = -Math.PI * 0.5
@@ -614,7 +640,7 @@ export default class SCanvas {
    * @param callback - Called for each cell with the point at its middle, the
    * cell itself, its bounds (in the form `HollowArc` takes, plus which ring
    * and sector it is) and a sequential index
-   * @throws Error if fewer than one sector or ring is asked for, or the inner
+   * @throws RangeError if fewer than one sector or ring is asked for, or the inner
    * radius is negative or not smaller than the outer radius
    * @example
    * ```ts
@@ -673,14 +699,15 @@ export default class SCanvas {
       order = "ringFirst",
     } = config
 
-    if (n < 1)
-      throw new Error(`Must have at least one sector, n was set to ${n}`)
-    if (rings < 1)
-      throw new Error(`Must have at least one ring, rings was set to ${rings}`)
-    if (innerRadius < 0)
-      throw new Error(`Inner radius must not be negative, was ${innerRadius}`)
+    checkCount(n, "sectors", 1)
+    checkCount(rings, "rings", 1)
+    checkPositive(r, "radius")
+    if (!Number.isFinite(innerRadius) || innerRadius < 0)
+      throw new RangeError(
+        `Inner radius must not be negative, was ${innerRadius}`
+      )
     if (innerRadius >= r)
-      throw new Error(
+      throw new RangeError(
         `Inner radius must be smaller than the radius, was ${innerRadius} of ${r}`
       )
 
@@ -732,8 +759,7 @@ export default class SCanvas {
    * ```
    */
   proportionately<T>(cases: [number, () => T][]): T {
-    const total = cases.map((c) => c[0]).reduce((a, b) => a + b, 0)
-    if (total <= 0) throw new Error("Must be positive total")
+    const total = weightTotal(cases.map(([weight]) => weight))
     let r = this.rng.number() * total
 
     for (let i = 0; i < cases.length; i++) {
@@ -830,16 +856,25 @@ export default class SCanvas {
     })
   }
 
+  /** Visit n evenly spaced values. Include both endpoints by default, or just from for n = 1. */
   range = (
     config: { from?: number; to?: number; n: number; inclusive?: boolean },
     callback: (n: number) => void
   ) => {
     const { from = 0, to = 1, n, inclusive = true } = config
-
-    const di = (to - from) / n
-    const max = inclusive ? n : n - 1
-    for (let i = 0; i <= max; i++) {
-      callback(i * di + from)
+    checkCount(n, "values", 1)
+    if (!Number.isFinite(from) || !Number.isFinite(to)) {
+      throw new RangeError("Range endpoints must be finite")
+    }
+    const count = Math.floor(n)
+    if (count === 1) {
+      callback(from)
+      return
+    }
+    const intervals = inclusive ? n - 1 : n
+    const step = (to - from) / intervals
+    for (let i = 0; i < count; i++) {
+      callback(inclusive && i === intervals ? to : from + i * step)
     }
   }
 
@@ -941,7 +976,7 @@ export default class SCanvas {
    * copy is flipped left to right) or "horizontal". Ignored by "rotational".
    * @param callback - Called once per copy, with the index of the copy and
    * whether this copy is a reflection
-   * @throws Error if fewer than one rotation is requested
+   * @throws RangeError if fewer than one rotation is requested
    * @example
    * ```ts
    * // A six petalled rosette from one petal
@@ -972,7 +1007,7 @@ export default class SCanvas {
       axis = "vertical",
     } = config
 
-    if (n < 1) throw new Error(`Must have at least one copy, n was set to ${n}`)
+    checkCount(n, "copies", 1)
 
     let i = 0
     const copy = (angle: number, reflected: boolean) => {
@@ -1026,6 +1061,14 @@ export default class SCanvas {
   }) => {
     const { to, from = 0, inclusive = true } = config
     const d = to - from + (inclusive ? 1 : 0)
+    if (
+      !Number.isSafeInteger(from) ||
+      !Number.isSafeInteger(to) ||
+      !Number.isSafeInteger(d) ||
+      d <= 0
+    ) {
+      throw new RangeError("Expected a non-empty range of safe integers")
+    }
     return from + Math.floor(this.random() * d)
   }
 
@@ -1059,10 +1102,11 @@ export default class SCanvas {
   /**
    * Sample uniformly from an array
    *
-   * @throws Error if the array is empty
+   * @throws RangeError if the array is empty
    */
   sample = <T>(from: T[]): T => {
-    if (from.length === 0) throw new Error("Cannot sample from an empty array")
+    if (from.length === 0)
+      throw new RangeError("Cannot sample from an empty array")
     return from[Math.floor(this.rng.number() * from.length)]
   }
 
@@ -1070,6 +1114,7 @@ export default class SCanvas {
    * Return n uniform samples from an array, with replacement.
    */
   samples = <T>(n: number, from: T[]): T[] => {
+    checkCount(n)
     let res: T[] = []
     for (let i = 0; i < n; i++) {
       res.push(this.sample(from))

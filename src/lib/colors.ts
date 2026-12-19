@@ -3,6 +3,8 @@
  * @module colors
  */
 
+import { checkCount, checkPositive } from "./validation.js"
+
 /**
  * A CSS color string.
  */
@@ -66,6 +68,7 @@ export const simpleLinearGradient = (
   b: ColorSpec,
   steps: number
 ): ThemeColorable => {
+  checkPositive(steps, "steps")
   const dH = b.h - a.h
   const dS = b.s - a.s
   const dL = b.l - a.l
@@ -268,7 +271,7 @@ export type HarmonyType =
  * side of the complement to go (default: 30); for "monochrome", the total
  * range of lightness covered (default: 50)
  * @returns Colours in scheme order; monochrome runs from dark to light
- * @throws Error if fewer than one colour is asked for
+ * @throws RangeError if fewer than one colour is asked for
  * @example
  * ```ts
  * const [base, opposite] = harmony({ h: 210, s: 70, l: 50 })
@@ -303,8 +306,7 @@ export const harmony = (
     }
     case "analogous": {
       const count = n ?? 3
-      if (count < 1)
-        throw new Error(`Must have at least one colour, n was ${n}`)
+      checkCount(count, "colours", 1)
       const d = spread ?? 30
       // the base colour, then its neighbours, alternating either side of it
       const colors = [at(0)]
@@ -316,8 +318,7 @@ export const harmony = (
     }
     case "monochrome": {
       const count = n ?? 5
-      if (count < 1)
-        throw new Error(`Must have at least one colour, n was ${n}`)
+      checkCount(count, "colours", 1)
       if (count === 1) return [at(0)]
       const range = spread ?? 50
       const from = Math.max(0, Math.min(100 - range, base.l - range / 2))
