@@ -1,0 +1,15 @@
+allowBuilds:
+  canvas: true
+  esbuild: true
+
+overrides:
+  "prismjs@<1.30.0": ">=1.30.0"
+  "mdast-util-to-hast@>=13.0.0 <13.2.1": ">=13.2.1"
+  "rollup@>=4.0.0 <4.59.0": ">=4.59.0"
+  "minimatch@<3.1.4": ">=3.1.4"
+  "brace-expansion@<1.1.13": ">=1.1.13"
+  "picomatch@>=4.0.0 <4.0.4": ">=4.0.4"
+  "postcss@<8.5.10": ">=8.5.10"
+  "js-cookie@<=3.0.5": ">=3.0.7"
+  "vite@<=6.4.2": ">=6.4.3"
+  "js-yaml@<3.15.3": "^3.15.3"
