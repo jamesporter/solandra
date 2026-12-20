@@ -68,10 +68,32 @@
   gap: 12px;
   margin: 36px 0 22px;
 }
+.managers {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--shade);
+  color: var(--muted);
+  font: 500 13px var(--font-mono);
+}
+.managers button {
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+.managers button:hover {
+  color: var(--ink);
+}
+.managers [aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #0002;
+}
 .install {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 11px;
+  gap: 0 11px;
+  margin-block: 6px;
   font: 500 14px var(--font-mono);
   color: var(--muted);
 }
@@ -93,6 +115,16 @@
 }
 .install span[role] {
   font-size: 12px;
+}
+.agent {
+  font-size: 14px;
+  color: var(--muted);
+}
+.agent a {
+  font: 500 14px var(--font-mono);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .scene {
   aspect-ratio: 1.36;

@@ -1,4 +1,34 @@
 import { expect, test, type Page } from "playwright/test"
+import { version } from "../package.json"
+
+test("the homepage links the agent guide and remembers the install command", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/")
+  await expect(page.getByRole("link", { name: "llm.md" })).toHaveAttribute(
+    "href",
+    "https://github.com/jamesporter/solandra/blob/main/llm.md"
+  )
+
+  const pkg = version.includes("-rc.") ? "solandra@rc" : "solandra"
+  const manager = (name: string) =>
+    page.getByRole("button", { name, exact: true })
+  await expect(manager("pnpm")).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByText(`pnpm add ${pkg}`, { exact: true })).toBeVisible()
+
+  await manager("npm").click()
+  await expect(page.getByText(`npm i ${pkg}`, { exact: true })).toBeVisible()
+  await manager("yarn").click()
+  await page.reload()
+  await expect(manager("yarn")).toHaveAttribute("aria-pressed", "true")
+  await expect(page.getByText(`yarn add ${pkg}`, { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Copy install command" }).click()
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(`yarn add ${pkg}`)
+})
 
 test("the hero links to the standalone slideshow even without WebGL", async ({
   page,

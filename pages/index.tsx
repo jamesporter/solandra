@@ -1,6 +1,6 @@
 import Head from "next/head"
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -23,11 +23,38 @@ const featured: [SketchKind, string][] = [
   ["Advanced APIs", "Rosette"],
 ]
 
+const managers = ["pnpm", "npm", "yarn"] as const
+type Manager = (typeof managers)[number]
+const managerKey = "solandra.packageManager"
+const packageName = metadata.version.includes("-rc.")
+  ? "solandra@rc"
+  : "solandra"
+
 function Install() {
-  const command = metadata.version.includes("-rc.")
-    ? "npm i solandra@rc"
-    : "npm i solandra"
+  const [manager, setManager] = useState<Manager>("pnpm")
   const [status, setStatus] = useState("")
+  const command = `${manager} ${manager === "npm" ? "i" : "add"} ${packageName}`
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(managerKey)
+      const match = managers.find((name) => name === saved)
+      if (match) setManager(match)
+    } catch {
+      // Keep the default when storage is blocked.
+    }
+  }, [])
+
+  function selectManager(name: Manager) {
+    setManager(name)
+    setStatus("")
+    try {
+      localStorage.setItem(managerKey, name)
+    } catch {
+      // The selection still works for this visit.
+    }
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(command)
@@ -38,18 +65,41 @@ function Install() {
     setTimeout(() => setStatus(""), 2000)
   }
   return (
-    <div className={styles.install}>
-      <span aria-hidden="true">$</span>
-      <code>{command}</code>
-      <button
-        onClick={copy}
-        aria-label="Copy install command"
-        title="Copy install command"
+    <>
+      <div
+        className={styles.managers}
+        role="group"
+        aria-label="Package manager"
       >
-        {status === "Copied" ? <CheckIcon /> : <DocumentDuplicateIcon />}
-      </button>
-      <span role="status">{status}</span>
-    </div>
+        {managers.map((name) => (
+          <button
+            key={name}
+            aria-pressed={manager === name}
+            onClick={() => selectManager(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className={styles.install}>
+        <span aria-hidden="true">$</span>
+        <code>{command}</code>
+        <button
+          onClick={copy}
+          aria-label="Copy install command"
+          title="Copy install command"
+        >
+          {status === "Copied" ? <CheckIcon /> : <DocumentDuplicateIcon />}
+        </button>
+        <span role="status">{status}</span>
+      </div>
+      <div className={styles.agent}>
+        Explain to your agent:{" "}
+        <a href="https://github.com/jamesporter/solandra/blob/main/llm.md">
+          llm.md
+        </a>
+      </div>
+    </>
   )
 }
 
