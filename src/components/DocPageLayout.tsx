@@ -1,3 +1,4 @@
+import Head from "next/head"
 import { ReactNode, useState } from "react"
 import Header from "./Header"
 import Link from "next/link"
@@ -65,9 +66,6 @@ const links = [
   },
 ]
 
-const headingClasses =
-  "font-semibold text-emerald-50 bg-emerald-500 dark:bg-emerald-800 p-4 px-6"
-
 export function DocLinks() {
   const pathname = usePathname()
   // Collapse the contents on narrow screens to keep the article visible.
@@ -76,22 +74,19 @@ export function DocLinks() {
   const current = links.find(({ href }) => pathname.includes(href))
 
   return (
-    <nav className="flex flex-col lg:w-64 lg:shrink-0 lg:rounded-lg lg:overflow-hidden print:hidden">
-      <h3 className={cx(headingClasses, "max-lg:hidden")}>Contents</h3>
+    <nav className="contents-list print:hidden">
+      <h3 className="eyebrow max-lg:hidden">Contents</h3>
 
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="doc-contents"
-        className={cx(
-          headingClasses,
-          "lg:hidden flex flex-row items-center gap-2 text-left"
-        )}
+        className="lg:hidden flex flex-row items-center gap-2 text-left"
       >
         <span>Contents</span>
         {current && (
-          <span className="text-emerald-100/80 font-normal truncate">
+          <span className="text-[var(--muted)] font-normal truncate">
             {current.name}
           </span>
         )}
@@ -113,15 +108,7 @@ export function DocLinks() {
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className={cx(
-                "font-semibold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 p-4 dark:text-emerald-100 dark:hover:text-white dark:bg-emerald-950 dark:hover:bg-emerald-900",
-                {
-                  "bg-emerald-200 border-l-8 border-l-emerald-500 dark:bg-emerald-800":
-                    active,
-                  "border-l-8 border-l-transparent hover:border-l-emerald-200 dark:hover:border-l-emerald-700":
-                    !active,
-                }
-              )}
+              aria-current={active ? "page" : undefined}
             >
               {name}
             </Link>
@@ -133,21 +120,31 @@ export function DocLinks() {
 }
 
 export function DocPageLayout({ children }: { children: ReactNode }) {
+  const path = usePathname()
+  const index = links.findIndex((l) => l.href === path)
+  const next = links[index + 1]
+  const prev = links[index - 1]
   return (
-    <div className="flex flex-col min-h-screen">
+    <>
+      <Head>
+        <title>{links[index]?.name} — Solandra docs</title>
+      </Head>
       <Header />
-
-      {/* Keep the sidebar width fixed and centre the article in the remaining space. */}
-      <div className="flex flex-col flex-1 lg:flex-row lg:items-start lg:gap-4 lg:my-8 lg:px-4">
+      <div className="wrap docs-layout">
         <DocLinks />
-        <div className="flex-1 min-w-0">
-          <div className="mx-auto p-4 lg:px-12 max-w-6xl article-page bg-gray-50 dark:bg-gray-900 @container">
-            {children}
+        <main className="article-page @container min-w-0">
+          {children}
+          <div className="article-links print:hidden">
+            {prev && <Link href={prev.href}>← {prev.name}</Link>}
+            {next && (
+              <Link className="ml-auto text-right" href={next.href}>
+                {next.name} →
+              </Link>
+            )}
           </div>
-        </div>
+        </main>
       </div>
-
       <Footer />
-    </div>
+    </>
   )
 }

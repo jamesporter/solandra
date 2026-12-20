@@ -1,106 +1,85 @@
-import React, { useState } from "react"
+import { useState } from "react"
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline"
+import { PauseIcon, PlayIcon } from "@heroicons/react/24/solid"
 import { Canvas } from "./Canvas"
 import sketches from "../examples/sketches"
 import useKeypresses from "../hooks/useKeypresses"
 import useInterval from "../hooks/useInterval"
 import { useRouter } from "next/router"
+import { useCommandMenu } from "./CommandMenu"
+import Link from "next/link"
 
-export const INDEX_KEY = "play-ts.index"
-export const SEED_KEY = "play-ts.seed"
-export const TIME_KEY = "play-ts.time"
-
-const selectSketches = sketches.Highlights.sketches
-export function ViewAll({ playing }: { playing?: boolean }) {
+const slides = sketches.Highlights.sketches
+export function ViewAll({ fullscreen = false }: { fullscreen?: boolean }) {
   const router = useRouter()
-  const [sketchNo, setSketchNo] = useState(0)
-  const [haveInteracted, setHaveInteracted] = useState(false)
+  const { isOpen } = useCommandMenu()
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
   const [seed, setSeed] = useState(0)
 
-  const goToNext = () => {
-    setSketchNo(sketchNo < selectSketches.length - 1 ? sketchNo + 1 : 0)
+  const step = (direction: number) => {
+    setPaused(true)
+    setIndex((index + direction + slides.length) % slides.length)
   }
-  const goToPrev = () =>
-    setSketchNo(sketchNo > 0 ? sketchNo - 1 : selectSketches.length - 1)
-  const onClick = (x: number, y: number, [w, _h]: [number, number]) => {
-    setHaveInteracted(true)
-    if (x / w < 0.333333) {
-      goToPrev()
-    } else if (x / w < 0.666666667) {
-      // do nothing (i.e. pause)
-    } else {
-      goToNext()
-    }
-  }
-
   useInterval(() => {
-    if (!haveInteracted) goToNext()
-  }, 2000)
-
-  useKeypresses([
-    ["Escape", () => router.push("/")],
-    [
-      "ArrowRight",
-      () => {
-        setHaveInteracted(true)
-        goToNext()
-      },
-    ],
-    [
-      "ArrowLeft",
-      () => {
-        setHaveInteracted(true)
-        goToPrev()
-      },
-    ],
-    [
-      "r",
-      () => {
-        setSeed(seed + 131)
-      },
-    ],
-  ])
+    if (!paused && !isOpen) setIndex((index + 1) % slides.length)
+  }, 3500)
+  useKeypresses(
+    isOpen
+      ? []
+      : [
+          [
+            "Escape",
+            () => {
+              if (fullscreen) void router.push("/")
+            },
+          ],
+          ["ArrowRight", () => step(1)],
+          ["ArrowLeft", () => step(-1)],
+          ["r", () => setSeed(seed + 131)],
+        ]
+  )
 
   return (
-    <div className="relative flex min-h-0 flex-1 self-stretch">
+    <div className="slideshow relative flex min-h-0 flex-1 self-stretch">
       <Canvas
-        sketch={selectSketches[sketchNo].sketch}
+        sketch={slides[index].sketch}
         seed={seed}
-        playing={playing}
         noShadow
-        ariaLabel={`${selectSketches[sketchNo].name}, generative artwork`}
-        onClick={([x, y], size) => onClick(x, y, size)}
+        ariaLabel={`${slides[index].name}, generative artwork`}
+        onClick={([x], [w]) => {
+          if (x < w / 3) step(-1)
+          else if (x > (2 * w) / 3) step(1)
+          else setPaused(!paused)
+        }}
       />
-      <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2 opacity-80 hover:opacity-100 focus-within:opacity-100">
-        <button
-          type="button"
-          onClick={() => {
-            setHaveInteracted(true)
-            goToPrev()
-          }}
-          aria-label="Previous artwork"
-          className="rounded-full bg-slate-900/80 px-3 py-1 text-white"
-        >
-          ←
+      {fullscreen && (
+        <Link className="close-slides" href="/" aria-label="Exit slideshow">
+          <XMarkIcon />
+        </Link>
+      )}
+      <div className="slide-controls">
+        <button onClick={() => step(-1)} aria-label="Previous artwork">
+          <ArrowLeftIcon />
         </button>
         <button
-          type="button"
-          onClick={() => setHaveInteracted(true)}
-          aria-label="Pause automatic slideshow"
-          className="rounded-full bg-slate-900/80 px-3 py-1 text-white"
+          onClick={() => setPaused(!paused)}
+          aria-label={
+            paused ? "Resume automatic slideshow" : "Pause automatic slideshow"
+          }
         >
-          Pause
+          {paused ? <PlayIcon /> : <PauseIcon />}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setHaveInteracted(true)
-            goToNext()
-          }}
-          aria-label="Next artwork"
-          className="rounded-full bg-slate-900/80 px-3 py-1 text-white"
-        >
-          →
+        <button onClick={() => step(1)} aria-label="Next artwork">
+          <ArrowRightIcon />
         </button>
+        <Link href={`/view?sketch=${index}&category=Highlights`}>
+          {slides[index].name}
+        </Link>
       </div>
     </div>
   )

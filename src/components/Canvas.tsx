@@ -79,8 +79,8 @@ export class CanvasPainterService {
 
     this.canvas!.style.height = `${this.height}px`
     this.canvas!.style.width = `${this.width}px`
-    this.canvas!.height = Math.round(this.height * pixelRatio)
-    this.canvas!.width = Math.round(this.width * pixelRatio)
+    this.canvas!.height = Math.max(1, Math.round(this.height * pixelRatio))
+    this.canvas!.width = Math.max(1, Math.round(this.width * pixelRatio))
     this.stop()
     this.lastFrameTime = null
     this.updateTime()
@@ -162,7 +162,7 @@ export function Canvas({
 
   return (
     <div
-      className="flex-1 self-stretch flex items-center justify-center"
+      className="flex-1 self-stretch min-w-0 min-h-0 flex items-center justify-center"
       ref={ref}
       onClick={(evt: any) => {
         const { top, left } = canvasRef.current!.getBoundingClientRect()
@@ -172,7 +172,6 @@ export function Canvas({
       }}
     >
       <canvas
-        id="myCanvas"
         role="img"
         aria-label={ariaLabel}
         ref={canvasRef}

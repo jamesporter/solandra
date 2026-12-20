@@ -1,45 +1,25 @@
-import React from "react"
 import Link from "next/link"
-import sketches from "../examples/sketches"
+import sketches, { sketchKinds } from "../examples/sketches"
 import { useRouter } from "next/router"
 
-export default function ExampleLinks() {
-  const router = useRouter()
-  const areaName = Object.keys(sketches)
-  return (
-    <div className="flex flex-row justify-center flex-wrap my-4 gap-2">
-      {areaName.map((areaName, i) => {
-        // @ts-expect-error
-        const path = sketches[areaName].path
-        const isMatch = router.asPath.includes(path)
+const categories = [
+  ...sketchKinds.map((name) => ({ name, path: sketches[name].path })),
+  { name: "Shaders", path: "/shaders" },
+]
 
-        if (isMatch) {
-          return (
-            <div
-              className="bg-sky-900 text-white font-bold p-2 rounded-lg  w-48 text-center flex items-center justify-center"
-              key={i}
-            >
-              {areaName}
-            </div>
-          )
-        } else {
-          return (
-            <Link
-              href={path}
-              key={i}
-              className="bg-sky-600 text-white font-bold p-2 rounded-lg hover:bg-sky-400 w-48 text-center flex items-center justify-center"
-            >
-              {areaName}
-            </Link>
-          )
-        }
-      })}
-      <Link
-        href="/shaders"
-        className="bg-sky-600 text-white font-bold p-2 rounded-lg hover:bg-sky-400 w-48 text-center flex items-center justify-center"
-      >
-        Shaders
-      </Link>
-    </div>
+export default function ExampleLinks() {
+  const { pathname } = useRouter()
+  return (
+    <nav className="categories" aria-label="Example categories">
+      {categories.map(({ name, path }) => (
+        <Link
+          key={path}
+          href={path}
+          aria-current={path === pathname ? "page" : undefined}
+        >
+          {name}
+        </Link>
+      ))}
+    </nav>
   )
 }

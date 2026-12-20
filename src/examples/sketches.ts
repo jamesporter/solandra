@@ -12,51 +12,57 @@ const sketches = {
     sketches: highlights,
     fileName: "highlights.ts",
     path: "/main",
-    description: `Highlights of the framework, from very basic and specific examples of one
-part, to more complex examples composing different parts of the
-framework. Click on Source Code to see how things work.`,
+    description:
+      "Explore shapes, patterns and animations. Open a sketch to change its seed, read the source code or export an image.",
   },
   "API Samples": {
     sketches: samples,
     fileName: "api-samples.ts",
     path: "/api-samples",
-    description: `A large set of simple examples focusing on one part of the Solandra API. Click on Source Code to see how things work.`,
+    description:
+      "Study individual drawing methods with small, focused examples.",
   },
   Animated: {
     sketches: animated,
     fileName: "animated.ts",
     path: "/animated",
-    description: `Animated examples of Solandra (NB loads of other examples also have animation). Click on Source Code to see how things work.`,
+    description:
+      "Play a sketch to see how time changes its shapes, colours and motion.",
   },
   "Advanced APIs": {
     sketches: advancedApis,
     fileName: "advanced-apis.ts",
     path: "/advanced-apis",
-    description: `Examples illustrating some advanced Solandra APIs. Click on Source Code to see how things work.`,
+    description:
+      "Explore clipping, symmetry, colour palettes and other ways to combine drawing techniques.",
   },
   "Advanced Paths": {
     sketches: advancedPaths,
     fileName: "advanced-paths.ts",
     path: "/advanced-paths",
-    description: `Examples of more complex path (shape) APIs. Click on Source Code to see how things work.`,
+    description:
+      "Build complex forms by dividing, transforming and combining paths.",
   },
   Isometric: {
     sketches: isometric,
     fileName: "isometric.ts",
     path: "/isometric",
-    description: `Solandra does Isometric graphics. Click on Source Code to see how things work.`,
+    description:
+      "Draw three-dimensional scenes with two-dimensional shapes and isometric projection.",
   },
   "Randomness and Noise": {
     sketches: randomness,
     fileName: "randomness.ts",
     path: "/randomness-and-noise",
-    description: `Examples focusing on randomness or noise. Click on Source Code to see how things work.`,
+    description:
+      "Use seeds, probability distributions and noise fields to introduce variation.",
   },
   Text: {
     sketches: text,
     fileName: "text.ts",
     path: "/text",
-    description: `Examples of text APIs. Click on Source Code to see how things work.`,
+    description:
+      "Draw and measure text, work with custom fonts and arrange labels along a circle.",
   },
 }
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="#ff551c">
+  <!-- Twelve wider petals keep the gaps visible at tab size. -->
+  <path id="petal" d="M17 0h6l-1.8 14h-2.4z"/>
+  <use href="#petal" transform="rotate(30 20 20)"/>
+  <use href="#petal" transform="rotate(60 20 20)"/>
+  <use href="#petal" transform="rotate(90 20 20)"/>
+  <use href="#petal" transform="rotate(120 20 20)"/>
+  <use href="#petal" transform="rotate(150 20 20)"/>
+  <use href="#petal" transform="rotate(180 20 20)"/>
+  <use href="#petal" transform="rotate(210 20 20)"/>
+  <use href="#petal" transform="rotate(240 20 20)"/>
+  <use href="#petal" transform="rotate(270 20 20)"/>
+  <use href="#petal" transform="rotate(300 20 20)"/>
+  <use href="#petal" transform="rotate(330 20 20)"/>
+</svg>

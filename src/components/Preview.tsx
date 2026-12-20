@@ -1,3 +1,4 @@
+import { ArrowUpRightIcon } from "@heroicons/react/24/outline"
 import React, { useRef, useLayoutEffect } from "react"
 import { Sketch } from "../lib/types/sol"
 import SCanvas from "../lib/sCanvas"
@@ -40,19 +41,21 @@ export default function Preview({
       )
       sketch(pts)
     }
-  })
+  }, [size, sketch])
 
   return (
-    <div className="m-4">
-      <h3 className="text-md text-center font-semibold pb-4">{name}</h3>
-      <Link href={`/view?sketch=${id}&category=${category}`} aria-label={name}>
-        <canvas
-          width={size}
-          height={size}
-          ref={canvasRef}
-          className="shadow-lg hover:shadow-2xl bg-white"
-        />
-      </Link>
-    </div>
+    <Link
+      className="preview"
+      href={`/view?sketch=${id}&category=${category}`}
+      aria-label={name}
+    >
+      <div>
+        <canvas width={size} height={size} ref={canvasRef} />
+      </div>
+      <h3>
+        {name}
+        <ArrowUpRightIcon />
+      </h3>
+    </Link>
   )
 }

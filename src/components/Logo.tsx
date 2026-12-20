@@ -1,37 +1,19 @@
-import { RegularPolygon, SCanvas } from "../lib"
-import { Canvas } from "./Canvas"
-
-const logo = (p: SCanvas) => {
-  const { bottom, right, center } = p.meta
-  const d = Math.min(bottom, right) / 2.8
-
-  p.times(5, (n) => {
-    const sides = 10 - n
-    const r = d - n * 0.16 * d + (1 + Math.cos(p.t * 1.5)) / 45
-    p.setFillColor(200, 70, 20 + n * 12)
-    p.fill(
-      new RegularPolygon({
-        at: center,
-        n: sides,
-        r,
-        a: 0.1 * Math.cos(p.t),
-      })
-    )
-  })
-}
-
 export function Logo() {
   return (
-    <div
-      style={{
-        height: "50vh",
-        width: "100vw",
-        display: "flex",
-        flexDirection: "column",
-        pointerEvents: "none",
-      }}
+    <svg
+      viewBox="0 0 40 40"
+      width="36"
+      height="36"
+      aria-hidden="true"
+      fill="var(--orange)"
     >
-      <Canvas sketch={logo} seed={1} noShadow playing />
-    </div>
+      {Array.from({ length: 16 }, (_, i) => (
+        <path
+          key={i}
+          transform={`rotate(${22.5 * i} 20 20)`}
+          d="M18 0h4l-1 15h-2z"
+        />
+      ))}
+    </svg>
   )
 }

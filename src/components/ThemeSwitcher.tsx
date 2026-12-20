@@ -17,10 +17,6 @@ const options: {
   { value: "dark", label: "Dark theme", Icon: MoonIcon },
 ]
 
-/**
- * Three way switch (system/light/dark) for the header bars, which are green in
- * both themes, so it is styled against that rather than against the page.
- */
 export function ThemeSwitcher({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()
 
@@ -28,10 +24,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label="Colour theme"
-      className={cx(
-        "flex flex-row items-center gap-0.5 rounded-full bg-emerald-900/30 p-0.5 ring-1 ring-white/20",
-        className
-      )}
+      className={cx("theme-picker", className)}
     >
       {options.map(({ value, label, Icon }) => {
         const selected = theme === value
@@ -44,10 +37,6 @@ export function ThemeSwitcher({ className }: { className?: string }) {
             aria-label={label}
             title={label}
             onClick={() => setTheme(value)}
-            className={cx("rounded-full p-1.5 transition-colors", {
-              "bg-white text-emerald-800 shadow-sm": selected,
-              "text-emerald-100 hover:bg-white/20 hover:text-white": !selected,
-            })}
           >
             <Icon className="h-4 w-4" />
           </button>

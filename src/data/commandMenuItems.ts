@@ -94,6 +94,20 @@ const pages: CommandMenuItem[] = [
     keywords: "glsl webgl fragment",
   },
   {
+    name: "Draw an animated logo",
+    href: "/tutorial",
+    kind: "page",
+    section: "Tutorial",
+    keywords: "polygons animation tiles",
+  },
+  {
+    name: "Tutorials and talks",
+    href: "/quickstart",
+    kind: "page",
+    section: "Site",
+    keywords: "videos workshop resources",
+  },
+  {
     name: "Slideshow",
     href: "/viewAll",
     kind: "page",

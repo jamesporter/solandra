@@ -1,125 +1,248 @@
-.container {
-  padding: 0 2rem;
+.hero {
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
 }
-
-.main {
-  min-height: 100vh;
-  padding: 4rem 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ink) 22%, transparent) 0.8px,
+    transparent 1.1px
+  );
+  background-size: 21px 21px;
+  mask-image: linear-gradient(98deg, transparent 19%, #000 78%);
+}
+.layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: 45% 55%;
   align-items: center;
+  padding: 24px 0 24px;
 }
-
-.footer {
-  display: flex;
-  flex: 1;
-  padding: 2rem 0;
-  border-top: 1px solid #eaeaea;
-  justify-content: center;
+.intro {
+  padding-bottom: 22px;
+}
+.release {
+  display: inline-flex;
   align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font: 500 12px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
-
-.footer a {
+.release::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.release span {
+  opacity: 0.45;
+}
+.intro h1 {
+  font-size: min(9vw, 130px);
+  font-weight: 670;
+  line-height: 1;
+  letter-spacing: -0.071em;
+  margin: 20px 0 23px -0.045em;
+}
+.intro h1 span {
+  color: var(--orange);
+}
+.intro p {
+  font-size: clamp(20px, 1.9vw, 28px);
+  line-height: 1.37;
+  letter-spacing: -0.035em;
+  max-width: 18em;
+  color: color-mix(in srgb, var(--ink) 84%, var(--paper));
+  text-wrap: balance;
+}
+.actions {
   display: flex;
-  justify-content: center;
   align-items: center;
-  flex-grow: 1;
+  gap: 12px;
+  margin: 36px 0 22px;
 }
-
-.title a {
-  color: #0070f3;
-  text-decoration: none;
+.install {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 500 14px var(--font-mono);
+  color: var(--muted);
 }
-
-.title a:hover,
-.title a:focus,
-.title a:active {
-  text-decoration: underline;
+.install span:first-child {
+  opacity: 0.7;
 }
-
-.title {
-  margin: 0;
+.install code {
+  user-select: all;
+}
+.install button {
+  padding: 6px;
+}
+.install button:hover,
+.release:hover {
+  color: var(--accent);
+}
+.install svg {
+  width: 17px;
+}
+.install span[role] {
+  font-size: 12px;
+}
+.scene {
+  aspect-ratio: 1.36;
+  width: 110%;
+  margin-inline: -5%;
+}
+.scene[data-ready="false"] {
+  background: url("/images/monitors.webp") center/contain no-repeat;
+}
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 520;
+  margin-top: 0;
+}
+.controls button {
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.controls button:hover {
+  background: var(--shade);
+  border-color: var(--ink);
+}
+.controls svg,
+.sectionHead svg {
+  width: 17px;
+  stroke-width: 1.8;
+}
+.controls a,
+.sectionHead a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 560;
+}
+.controls a {
+  margin-left: 10px;
+}
+.controls a:hover,
+.sectionHead a:hover,
+.learn a:hover {
+  color: var(--accent);
+}
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 26px;
+}
+.featured,
+.learn {
+  padding-block: clamp(40px, 4vw, 70px);
+}
+.featured h2,
+.learn h2 {
+  font-size: clamp(28px, 2.5vw, 38px);
+  font-weight: 640;
+  letter-spacing: -0.055em;
   line-height: 1.15;
-  font-size: 4rem;
 }
-
-.title,
-.description {
-  text-align: center;
+.learn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--line);
 }
-
-.description {
-  margin: 4rem 0;
-  line-height: 1.5;
-  font-size: 1.5rem;
-}
-
-.code {
-  background: #fafafa;
-  border-radius: 5px;
-  padding: 0.75rem;
-  font-size: 1.1rem;
-  font-family:
-    Menlo,
-    Monaco,
-    Lucida Console,
-    Liberation Mono,
-    DejaVu Sans Mono,
-    Bitstream Vera Sans Mono,
-    Courier New,
-    monospace;
-}
-
-.grid {
+.learn a {
   display: flex;
+  font-size: 18px;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  max-width: 800px;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
 }
-
-.card {
-  margin: 1rem;
-  padding: 1.5rem;
-  text-align: left;
-  color: inherit;
-  text-decoration: none;
-  border: 1px solid #eaeaea;
-  border-radius: 10px;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
-  max-width: 300px;
+.learn a:first-child {
+  padding-top: 0;
 }
-
-.card:hover,
-.card:focus,
-.card:active {
-  color: #0070f3;
-  border-color: #0070f3;
+.learn svg {
+  width: 20px;
 }
-
-.card h2 {
-  margin: 0 0 1rem 0;
-  font-size: 1.5rem;
+@media (max-width: 1023px) {
+  .actions {
+    gap: 8px;
+    margin: 24px 0 16px;
+  }
+  .actions a {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .layout {
+    padding-block: 40px 22px;
+  }
+  .intro h1 {
+    margin-block: 14px;
+  }
 }
-
-.card p {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.5;
-}
-
-.logo {
-  height: 1em;
-  margin-left: 0.5rem;
-}
-
-@media (max-width: 600px) {
-  .grid {
-    width: 100%;
+@media (max-width: 767px) {
+  .layout,
+  .learn {
+    display: flex;
     flex-direction: column;
+    align-items: stretch;
+  }
+  .intro {
+    text-align: center;
+    padding-bottom: 18px;
+  }
+  .intro h1 {
+    font-size: min(19vw, 104px);
+  }
+  .intro p {
+    margin: auto;
+    font-size: clamp(18px, 4.6vw, 22px);
+  }
+  .actions,
+  .install {
+    justify-content: center;
+  }
+  .actions {
+    margin-bottom: 10px;
+  }
+  .showcase {
+    width: min(100%, 520px);
+    margin: auto;
+  }
+  .hero::before {
+    mask-image: linear-gradient(transparent 29%, black);
+  }
+  .controls {
+    margin-top: 14px;
+  }
+  .sectionHead a {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .featured h2 {
+    font-size: clamp(21px, 5.7vw, 28px);
+  }
+  .learn h2 {
+    margin-bottom: 30px;
   }
 }
