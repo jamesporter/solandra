@@ -20,7 +20,6 @@ const Other: NextPage = () => {
           name="description"
           content="Solandra for SVG graphics and Flutter apps."
         />
-        <link rel="icon" type="image/png" href="/images/icon.png" />
       </Head>
 
       <Header />
