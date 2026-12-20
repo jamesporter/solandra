@@ -1012,6 +1012,7 @@ const moonlightTheme = {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   output: "export",
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
   outputFileTracingRoot: __dirname,

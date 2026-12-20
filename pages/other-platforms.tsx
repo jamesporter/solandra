@@ -23,19 +23,16 @@ const Other: NextPage = () => {
         <link rel="icon" type="image/png" href="/images/icon.png" />
       </Head>
 
-      <main>
-        <Header />
-        <div className="mx-auto p-4 max-w-3xl article-page">
-          <h1>Other Platforms</h1>
+      <Header />
+      <main className="wrap collection">
+        <div className="eyebrow">Solandra</div>
+        <h1>Other Platforms</h1>
 
-          <p>Solandra also has versions for SVG graphics and Flutter apps.</p>
-        </div>
+        <p>Solandra also has versions for SVG graphics and Flutter apps.</p>
 
-        <div className="flex flex-row flex-wrap md:gap-4 justify-center mb-8">
-          <div className="bg-gray-800 text-white md:rounded-xl p-4 md:shadow-lg max-w-lg flex flex-col gap-y-4">
-            <h3 className="font-bold text-4xl text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-rose-600 inline-block">
-              Solandra Flutter
-            </h3>
+        <div className="platforms">
+          <section>
+            <h2>Solandra Flutter</h2>
             <p>
               Solandra Flutter brings the drawing API to Flutter apps. Use hot
               reload to see changes as you work on a sketch.
@@ -49,37 +46,35 @@ const Other: NextPage = () => {
               <img
                 src="/images/solandra-flutter.png"
                 alt="Example of Solandra Flutter App"
-                className="m-auto"
+                className="w-full object-contain aspect-square"
               />
             </a>
 
-            <div className="flex flex-col mt-4">
+            <div className="flex flex-wrap gap-3">
               <a
                 href="https://github.com/jamesporter/solandra-flutter"
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-row gap-x-4 items-center p-2 hover:bg-gradient-to-r from-amber-400 to-rose-500 hover:text-sky-900 rounded-lg"
+                className="btn"
               >
-                <CodeBracketIcon className="h-8 w-8" />
-                Documentation and Source Code
+                <CodeBracketIcon />
+                Docs and source
               </a>
 
               <a
                 href="https://pub.dev/packages/solandra"
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-row gap-x-4 items-center p-2 hover:bg-gradient-to-r from-amber-400 to-rose-500 hover:text-sky-900 rounded-lg"
+                className="btn"
               >
-                <ArrowDownTrayIcon className="h-8 w-8" />
-                Dart Package on Pub
+                <ArrowDownTrayIcon />
+                Dart package
               </a>
             </div>
-          </div>
+          </section>
 
-          <div className="bg-sky-800 text-white md:rounded-xl p-4 md:shadow-lg max-w-lg flex flex-col gap-y-4">
-            <h3 className="font-bold text-4xl text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-sky-500 inline-block">
-              Solandra SVG
-            </h3>
+          <section>
+            <h2>Solandra SVG</h2>
             <p>
               Solandra SVG creates vector graphics with a chained drawing API. I
               built it to make images for pen plotters.
@@ -102,36 +97,35 @@ const Other: NextPage = () => {
                 }}
                 width={100}
                 height={100}
-                className="max-w-md m-auto w-full bg-white"
+                className="w-full bg-white"
               />
             </a>
 
-            <div className="flex flex-col mt-4">
+            <div className="flex flex-wrap gap-3">
               <a
                 href="https://github.com/jamesporter/solandra-svg"
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-row gap-x-4 items-center p-2 hover:bg-gradient-to-r from-emerald-400 to-sky-500  rounded-lg"
+                className="btn"
               >
-                <CodeBracketIcon className="h-8 w-8" />
-                Source Code
+                <CodeBracketIcon />
+                Source code
               </a>
 
               <a
                 href="https://solandra-svg.netlify.app/"
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-row gap-x-4 items-center p-2 hover:bg-gradient-to-r from-emerald-400 to-sky-500  rounded-lg"
+                className="btn"
               >
-                <InformationCircleIcon className="h-8 w-8" />
+                <InformationCircleIcon />
                 Documentation
               </a>
             </div>
-          </div>
+          </section>
         </div>
-
-        <Footer />
       </main>
+      <Footer />
     </>
   )
 }

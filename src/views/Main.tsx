@@ -1,40 +1,29 @@
+import Head from "next/head"
 import Header from "../components/Header"
 import ExampleLinks from "../components/ExampleLinks"
 import Footer from "../components/Footer"
-import sketches, { SketchKind } from "../examples/sketches"
+import sketches, { type SketchKind } from "../examples/sketches"
 import Preview from "../components/Preview"
 
-export function Main({ category }: { category: string }) {
+export function Main({ category }: { category: SketchKind }) {
+  const { sketches: items, description } = sketches[category]
   return (
     <>
+      <Head>
+        <title>{category} examples — Solandra</title>
+      </Head>
       <Header />
-
-      <ExampleLinks />
-
-      <h1 className="text-4xl text-sky-700 dark:text-sky-300 mt-16 mb-4 text-center">
-        {category}
-      </h1>
-      <p className="text-center max-w-xl m-auto mb-12">
-        {sketches[category as SketchKind].description}
-      </p>
-
-      <div className="flex flex-row flex-wrap justify-center container m-auto">
-        {sketches[category as SketchKind].sketches.map((s, id) => {
-          return (
-            <Preview
-              sketch={s.sketch}
-              name={s.name}
-              size={240}
-              id={id}
-              key={id}
-              category={category}
-            />
-          )
-        })}
-      </div>
-
-      <div className="h-4" />
-
+      <main className="wrap collection">
+        <div className="eyebrow">Examples / {items.length} sketches</div>
+        <h1>{category}</h1>
+        <p>{description}</p>
+        <ExampleLinks />
+        <div className="gallery">
+          {items.map((s, id) => (
+            <Preview {...s} size={480} id={id} key={id} category={category} />
+          ))}
+        </div>
+      </main>
       <Footer />
     </>
   )

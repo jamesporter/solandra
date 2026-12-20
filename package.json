@@ -25,10 +25,14 @@
     "build:book": "tsx ./build-book.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/josefin-sans": "^5.3.1",
     "@heroicons/react": "^2.2.0",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@next/mdx": "^16.5.3",
+    "@react-three/fiber": "^9.8.2",
     "@types/mdx": "^2.0.14",
     "canvas": "^3.2.5",
     "classnames": "^2.5.1",
@@ -40,7 +44,8 @@
     "react-use": "^17.6.1",
     "rehype-pretty-code": "^0.14.6",
     "shiki": "^4.6.1",
-    "solandra-svg": "^0.9.0"
+    "solandra-svg": "^0.9.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
@@ -48,6 +53,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "@types/three": "^0.187.0",
     "jszip": "^3.10.2",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",

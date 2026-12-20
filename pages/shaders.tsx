@@ -1,3 +1,5 @@
+import Head from "next/head"
+import ExampleLinks from "../src/components/ExampleLinks"
 import { useEffect, useRef } from "react"
 import Footer from "../src/components/Footer"
 import Header from "../src/components/Header"
@@ -81,7 +83,7 @@ function ShaderExampleCanvas({ sketch }: { sketch: Sketch }) {
 
   return (
     <canvas
-      className="w-[320px] h-[320px] mx-auto my-4"
+      className="w-full max-w-[360px] aspect-square mx-auto my-4 rounded-lg"
       ref={ref}
       width={320}
       height={320}
@@ -94,105 +96,109 @@ export default function Shaders() {
     <>
       <Header />
 
-      <div className="container mx-auto flex flex-col gap-4">
-        <h1 className="text-4xl text-sky-700 dark:text-sky-300 mt-16 mb-4 text-center">
-          Shaders (Preview)
-        </h1>
+      <Head>
+        <title>Shaders — Solandra</title>
+      </Head>
+      <main className="wrap collection">
+        <div className="eyebrow">Examples / Preview</div>
+        <h1>Shaders</h1>
         <p>
           Render GLSL fragment shaders to images, then draw them in a sketch.
           Use clipping and blend modes to combine them with shapes. You can also
           pass rendered sketches or shader images into another shader.
         </p>
 
-        <p>
-          See{" "}
-          <a href="https://github.com/jamesporter/solandra/blob/main/pages/shaders.tsx">
-            the source code for this page
-          </a>{" "}
-          for the full examples.
-        </p>
+        <ExampleLinks />
+        <div className="article-page">
+          <p>
+            See{" "}
+            <a href="https://github.com/jamesporter/solandra/blob/main/pages/shaders.tsx">
+              the source code for this page
+            </a>{" "}
+            for the full examples.
+          </p>
 
-        <p>
-          These examples draw a shader image, clip it to a polygon, and blend
-          noise with a background and star.
-        </p>
+          <p>
+            These examples draw a shader image, clip it to a polygon, and blend
+            noise with a background and star.
+          </p>
 
-        <ShaderExampleCanvas
-          sketch={(s) => {
-            const gradient = renderShader({
-              shader: shaderOne,
-              includes: ["rand"],
-            })
-            s.drawImage({ image: gradient })
-          }}
-        />
-
-        <ShaderExampleCanvas
-          sketch={(s) => {
-            const gradient = renderShader({
-              shader: shaderOne,
-              includes: ["rand"],
-            })
-
-            s.withClipping(
-              new RegularPolygon({ n: 8, r: 0.45, at: s.meta.center }),
-              () => {
+          <div className="grid gap-4 sm:grid-cols-3">
+            <ShaderExampleCanvas
+              sketch={(s) => {
+                const gradient = renderShader({
+                  shader: shaderOne,
+                  includes: ["rand"],
+                })
                 s.drawImage({ image: gradient })
-              }
-            )
-          }}
-        />
+              }}
+            />
 
-        <ShaderExampleCanvas
-          sketch={(s) => {
-            const noise = renderShader({ shader: noiseShader })
+            <ShaderExampleCanvas
+              sketch={(s) => {
+                const gradient = renderShader({
+                  shader: shaderOne,
+                  includes: ["rand"],
+                })
 
-            s.background(50, 30, 80)
+                s.withClipping(
+                  new RegularPolygon({ n: 8, r: 0.45, at: s.meta.center }),
+                  () => {
+                    s.drawImage({ image: gradient })
+                  }
+                )
+              }}
+            />
 
-            s.withBlendMode("soft-light", () => {
-              s.drawImage({ image: noise })
-            })
+            <ShaderExampleCanvas
+              sketch={(s) => {
+                const noise = renderShader({ shader: noiseShader })
 
-            s.setFillColor(210, 60, 40, 0.8)
-            s.fill(new Star({ at: s.meta.center, r: 0.4, n: 5 }))
-          }}
-        />
+                s.background(50, 30, 80)
 
-        <h2 className="text-2xl text-sky-700 dark:text-sky-300 mt-16 mb-4 text-center">
-          Stacking and Combining
-        </h2>
+                s.withBlendMode("soft-light", () => {
+                  s.drawImage({ image: noise })
+                })
 
-        <ShaderExampleCanvas
-          sketch={(s) => {
-            const staticBg = renderShader({
-              shader: /* glsl */ `void main() {
+                s.setFillColor(210, 60, 40, 0.8)
+                s.fill(new Star({ at: s.meta.center, r: 0.4, n: 5 }))
+              }}
+            />
+          </div>
+          <h2>Stacking and Combining</h2>
+
+          <ShaderExampleCanvas
+            sketch={(s) => {
+              const staticBg = renderShader({
+                shader: /* glsl */ `void main() {
                 vec2 r_pos = gl_FragCoord.xy / u_resolution;
                 gl_FragColor = vec4(vec3(rand(r_pos) * vec3(1.0, 0.3, 0.2)), 1.0);
             }`,
-              includes: ["rand"],
-            })
+                includes: ["rand"],
+              })
 
-            const gradient = renderShader({
-              shader: /* glsl */ `void main() {
+              const gradient = renderShader({
+                shader: /* glsl */ `void main() {
                 vec2 r_pos = gl_FragCoord.xy / u_resolution;
                 float c = 1.0 - distance(r_pos, vec2(0.5));
                 gl_FragColor = vec4(vec3(c), 1.0);
               }`,
-            })
+              })
 
-            s.withClipping(
-              new Star({ at: s.meta.center, r: 0.2, r2: 0.4, n: 12 }),
-              () => {
-                s.drawImage({ image: staticBg })
-              }
-            )
+              s.withClipping(
+                new Star({ at: s.meta.center, r: 0.2, r2: 0.4, n: 12 }),
+                () => {
+                  s.drawImage({ image: staticBg })
+                }
+              )
 
-            s.withBlendMode("soft-light", () => {
-              s.drawImage({ image: gradient })
-            })
-          }}
-        />
-      </div>
+              s.withBlendMode("soft-light", () => {
+                s.drawImage({ image: gradient })
+              })
+            }}
+          />
+        </div>
+      </main>
       <Footer />
     </>
   )

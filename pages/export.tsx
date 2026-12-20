@@ -7,10 +7,12 @@ import {
   defaultSize,
   sizeChoices,
 } from "../src/config"
-import sketches from "../src/examples/sketches"
+import Head from "next/head"
+import Link from "next/link"
+import { useSelectedSketch } from "../src/hooks/useSelectedSketch"
 import { SCanvas } from "../src/lib"
-import { getNumber, getSketchCategory, getSketchIdx } from "../src/util"
-import { SEED_KEY, TIME_KEY } from "./view"
+import { getNumber } from "../src/util"
+import { Canvas, SEED_KEY, TIME_KEY } from "../src/components/Canvas"
 
 export type ExportFormat = "image/png" | "image/jpeg" | "image/webp"
 
@@ -63,9 +65,7 @@ export default function Export() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const previewRef = useRef<HTMLCanvasElement | null>(null)
-  const sketchNo = getSketchIdx()
-  const category = getSketchCategory() || "Highlights"
-  const sketch = sketches[category].sketches[sketchNo || 0]
+  const { category, index, example: sketch } = useSelectedSketch()
   const sizeError = useMemo(
     () => validateExportSize(width, height),
     [width, height]
@@ -132,23 +132,23 @@ export default function Export() {
     )
   }
 
-  const inputClass =
-    "rounded border border-sky-300 bg-white px-3 py-2 text-sky-950 dark:border-sky-700 dark:bg-gray-800 dark:text-gray-100"
-
   return (
     <>
+      <Head>
+        <title>Export artwork — Solandra</title>
+      </Head>
       <Header />
-      <main className="p-4">
-        <div className="mx-auto flex max-w-xl flex-col gap-y-4 rounded-xl bg-sky-700 dark:bg-sky-900 p-4">
-          <h1 className="text-4xl text-sky-100">Export artwork</h1>
-          <p className="text-sky-100">
-            Configure a high-resolution export of {sketch.name}.
-          </p>
-
+      <main className="wrap export">
+        <div className="flex flex-col gap-y-5">
+          <Link
+            className="text-sm"
+            href={`/view?sketch=${index}&category=${category}`}
+          >
+            ← {sketch.name}
+          </Link>
+          <h1>Export artwork</h1>
           <fieldset>
-            <legend className="mb-1 font-semibold text-white">
-              Aspect ratio
-            </legend>
+            <legend className="mb-2 font-semibold">Aspect ratio</legend>
             <SelectFromChoice
               value={aspectRatio}
               choices={aspectRatioChoices}
@@ -156,9 +156,7 @@ export default function Export() {
             />
           </fieldset>
           <fieldset>
-            <legend className="mb-1 font-semibold text-white">
-              Size preset
-            </legend>
+            <legend className="mb-2 font-semibold">Size preset</legend>
             <SelectFromChoice
               value={width}
               choices={sizeChoices}
@@ -167,10 +165,10 @@ export default function Export() {
           </fieldset>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1 font-semibold text-white">
+            <label className="flex flex-col gap-1 font-semibold">
               Width
               <input
-                className={inputClass}
+                className="field"
                 type="number"
                 min="1"
                 max={MAX_EXPORT_DIMENSION}
@@ -181,10 +179,10 @@ export default function Export() {
                 }}
               />
             </label>
-            <label className="flex flex-col gap-1 font-semibold text-white">
+            <label className="flex flex-col gap-1 font-semibold">
               Height
               <input
-                className={inputClass}
+                className="field"
                 type="number"
                 min="1"
                 max={MAX_EXPORT_DIMENSION}
@@ -197,10 +195,10 @@ export default function Export() {
             </label>
           </div>
 
-          <label className="flex flex-col gap-1 font-semibold text-white">
+          <label className="flex flex-col gap-1 font-semibold">
             Format
             <select
-              className={inputClass}
+              className="field"
               value={format}
               onChange={(event) => {
                 setFormat(event.target.value as ExportFormat)
@@ -214,7 +212,7 @@ export default function Export() {
           </label>
 
           {format !== "image/png" && (
-            <label className="flex flex-col gap-1 font-semibold text-white">
+            <label className="flex flex-col gap-1 font-semibold">
               Quality: {Math.round(quality * 100)}%
               <input
                 type="range"
@@ -228,7 +226,7 @@ export default function Export() {
           )}
 
           {format !== "image/jpeg" && (
-            <label className="flex items-center gap-2 font-semibold text-white">
+            <label className="flex items-center gap-2 font-semibold">
               <input
                 type="checkbox"
                 checked={transparent}
@@ -250,28 +248,37 @@ export default function Export() {
           <button
             disabled={!!sizeError || isGenerating}
             onClick={() => void generate()}
-            className="rounded-sm bg-sky-400 px-2 py-4 font-bold text-white hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn primary"
           >
             {isGenerating
               ? "Generating…"
               : `Generate ${width}×${height} (${Math.round((width * height) / 100_000) / 10} MP)`}
           </button>
           {generated && (
-            <button
-              onClick={save}
-              className="rounded-sm bg-emerald-500 px-2 py-4 text-center font-bold text-white hover:bg-emerald-600"
-            >
+            <button onClick={save} className="btn">
               Save {extensionFor(format).toUpperCase()}
             </button>
           )}
         </div>
 
-        <canvas
-          ref={previewRef}
-          role="img"
-          aria-label={`Export preview of ${sketch.name}`}
-          className="mx-auto my-4 block h-auto max-w-full bg-white shadow-lg"
-        />
+        <div className="export-preview artboard">
+          {!generated && (
+            <Canvas
+              seed={seed}
+              sketch={sketch.sketch}
+              noShadow
+              aspectRatio={sizeError ? aspectRatio : width / height}
+              ariaLabel={sketch.name}
+            />
+          )}
+          <canvas
+            ref={previewRef}
+            role="img"
+            aria-label={`Export preview of ${sketch.name}`}
+            hidden={!generated}
+            className="max-h-full max-w-full object-contain"
+          />
+        </div>
       </main>
     </>
   )
