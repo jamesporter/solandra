@@ -1,1015 +1,356 @@
-# Solandra
+# Solandra for coding agents
 
-Solandra is a TypeScript library for creating generative art. It provides a simple and expressive API for drawing shapes, paths, and patterns, and for working with color, randomness, and transformations. It is designed to be used in a browser environment, typically with a canvas element.
+Solandra is a TypeScript library for generative art on a 2D canvas. A `Sketch` is a synchronous function `(s: SCanvas) => void` that draws one frame. The host supplies the canvas, pixel dimensions, seed and time. Keep the artwork in the sketch so the same function works for a thumbnail, an animation and a high-resolution export.
 
-A Solandra sketch is a function that takes an `SCanvas` instance as an argument. The `SCanvas` object is the main interface to the drawing API.
+## Start in the right place
 
-```ts
-import SCanvas from "./lib/sCanvas"
+- **Existing project** — Find a nearby sketch and its caller. Match their export style and registration. If the host already passes an `SCanvas`, write just the sketch. Let the host own sizing and animation.
+- **New browser project** — Use the project's package manager. This guide targets the 1.0 release candidate. Install with `pnpm add solandra@rc`, `npm i solandra@rc` or `yarn add solandra@rc`. Check the installed version before changing an existing dependency. See the [migration notes](https://solandra.amimetic.co.uk/docs/release-notes) for older sketches.
+- **Imports** — Use named exports from `"solandra"` for classes, helpers and types. The package includes TypeScript declarations. The gallery's React components and internal source paths are specific to the Solandra repository.
 
-const mySketch = (s: SCanvas) => {
-  // Your drawing code here
-}
-```
+## Draw a first sketch
 
-## Basic Shapes
-
-Solandra provides a set of basic shapes that can be easily created and drawn.
-
-### Rect
-
-A rectangle.
+Put `<canvas id="art" width="960" height="640"></canvas>` in the page. Run this TypeScript in a browser entry point after the canvas mounts. Each tile contains a disc with a seeded colour and a radius that varies with time.
 
 ```ts
-const rectanglesDivided = (s: SCanvas) => {
-  s.lineWidth = 0.005
-  const { right, bottom } = s.meta
+import { Circle, SCanvas, type Sketch } from "solandra"
 
-  new Rect({ at: [0.1, 0.1], w: right - 0.2, h: bottom - 0.2 })
-    .split({ orientation: "vertical", split: [1, 1.5, 2, 2.5] })
-    .forEach((r, i) => {
-      s.setFillGradient(
-        new LinearGradient({
-          from: r.at,
-          to: [r.at[0], r.at[1] + r.h],
-          colors: [
-            [0, { h: i * 10, s: 90, l: 60 }],
-            [1, { h: i * 10, s: 60, l: 40 }],
-          ],
-        })
-      )
-      s.fill(r)
-      s.draw(r)
-    })
-}
-```
-
-### Circle
-
-A circle.
-
-```ts
-const curls = (s: SCanvas) => {
-  const baseColor = s.uniformRandomInt({ from: 150, to: 250 })
-  s.background(baseColor, 20, 90)
-  s.lineStyle = {
-    cap: "round",
-  }
-  s.setFillColor(baseColor, 60, 30)
-  s.setStrokeColor(baseColor - 40, 80, 35, 0.9)
-  s.times(s.uniformRandomInt({ from: 20, to: 100 }), () => {
-    const c = s.randomPoint()
-    let tail = s.perturb({ at: c, magnitude: 0.2 })
-    while (distance(c, tail) < 0.1) {
-      tail = s.perturb({ at: c, magnitude: 0.2 })
-    }
-    s.fill(
-      new Circle({
-        at: c,
-        r: 0.015,
-      })
-    )
-    s.fill(
-      new Circle({
-        at: tail,
-        r: 0.015,
-      })
-    )
-    s.draw(
-      Path.startAt(c).addCurveTo(tail, {
-        curveSize: s.gaussian({
-          mean: 2,
-          sd: 1,
-        }),
-      })
-    )
+const sketch: Sketch = (s) => {
+  s.background(230, 32, 12)
+  s.forTiling({ n: 12, type: "square", margin: 0.04 }, (_, [w], at, i) => {
+    const pulse = Math.sin(s.t * 2 + i * 0.35)
+    const r = w * (0.32 + 0.12 * pulse)
+    s.setFillColor(s.sample([16, 40, 172]), 80, 65)
+    s.fill(new Circle({ at, r }))
   })
 }
-```
 
-### Ellipse
-
-An ellipse.
-
-```ts
-const ellipses = (s: SCanvas) => {
-  s.background(0, 0, 100)
-  s.withRandomOrder(
-    s.forTiling,
-    { n: 15, type: "square", margin: 0.1 },
-    (pt, delta) => {
-      const [x, y] = pt
-      s.setFillColor(150 + perlin2(x * 10, 1) * 50, 80, 50, 0.9)
-      s.setStrokeColor(150, 40, 100)
-      s.lineWidth = 0.005
-      const r = Math.sqrt(
-        1.8 * (0.1 + Math.abs(x - 0.5)) * (0.1 + Math.abs(y - 0.5))
-      )
-      const e = new Ellipse({
-        at: add(pt, scale(delta, 0.5)),
-        align: "center",
-        w: delta[1] * r * 3,
-        h: delta[1] * 1.2,
-      })
-      s.fill(e)
-      s.draw(e)
-    }
-  )
+const canvas = document.querySelector<HTMLCanvasElement>("#art")!
+const ctx = canvas.getContext("2d")!
+const paint = (seconds: number) => {
+  const s = new SCanvas(ctx, canvas, 42, seconds)
+  s.withContext(() => sketch(s))
 }
+
+paint(0)
 ```
 
-### RegularPolygon
+`new SCanvas(ctx, { width, height }, seed, time)` accepts a canvas as its second argument because it has both size properties. Use **positive backing pixel dimensions**. For a sharp display, set the canvas width and height to the CSS dimensions multiplied by the device pixel ratio and rounded to integers. Keep the CSS size fixed. Solandra resets the transform and applies the scale itself.
 
-A regular polygon with `n` sides.
+For React, get the element through a ref in an effect. In a server-rendered app, keep DOM access and animation on the client. If the element changes size, resize its backing buffer and repaint. Resizing clears pixels and context state. A retained `SCanvas` needs `s.updateSize(canvas)` and its styles reapplied.
+
+## Coordinates and drawing state
+
+| Concept     | Convention                                                                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Position    | `Point2D` and `Vector2D` are `[number, number]`. Annotate stored tuples, e.g. `const at: Point2D = [0.2, 0.3]`.                                                 |
+| Bounds      | Top left is `[0, 0]`. Right is `1`. Down is positive. `s.meta.bottom` is pixel height divided by pixel width. A 960 × 640 canvas ends at `y = 2 / 3`.           |
+| Composition | Use `s.meta.center`, `s.meta.aspectRatio` (width / height) and `Math.min(1, s.meta.bottom)` for the shorter side. `s.inDrawing(pt)` excludes the edges.         |
+| Length      | Both axes use the canvas width as one unit. A line of width `0.005` is 5 pixels on a 1000-pixel-wide canvas.                                                    |
+| Angle       | Radians. With y pointing down, positive rotation appears clockwise. A full turn is `2 * Math.PI`. Hue uses degrees.                                             |
+| Order       | Drawing is immediate. Paint the background first, then large shapes, then details. To outline a filled shape, call `s.fill(shape)` followed by `s.draw(shape)`. |
+
+`s.draw` strokes a `Traceable` with the current stroke. `s.fill` paints its interior with the current fill. Creating a shape alone draws nothing. Styles persist until changed or restored. `s.withContext(fn)` saves and restores canvas state around a synchronous callback. It leaves drawn pixels, random number consumption and edits to JavaScript objects intact.
+
+The following examples are independent sketches. Pass one to the host in place of `sketch` above.
+
+## Shapes, lines and text
+
+| Constructor                                                                                 | Meaning                                                                                                                                  |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `new Line(p, q)`                                                                            | Two point arguments. Use `s.draw`.                                                                                                       |
+| `new Rect({ at, w, h })`, `new Square({ at, s: side })`, `new RoundedRect({ at, w, h, r })` | Top left by default. Add `align: "center"` to centre on `at`. Rounded rectangles clamp the corner radius to half the shorter side.       |
+| `new Circle({ at, r })`, `new Ellipse({ at, w, h })`                                        | Centred by default. Ellipse dimensions are full diameters. Both accept `align: "topLeft"`.                                               |
+| `new RegularPolygon({ at, n, r, a })`, `new Star({ at, n, r, r2, a })`                      | Centre, side or tip count (at least 3), outer radius and optional rotation from the top. A star's inner radius `r2` defaults to `r / 2`. |
+| `new Hexagon({ at, r })`, `new EquilateralTriangle({ at, s: side, flipped: false })`        | A hexagon takes a radius and optional `vertical`. A triangle takes a side length and a required flip flag.                               |
+| `new Arc({ at, r, a, a2 })`, `new HollowArc({ at, r, r2, a, a2 })`                          | Fill a sector or a ring sector from angle `a` to `a2`. Use `r2` for the inner radius. Zero points right.                                 |
+| `new Spiral({ at, l, n, rate })`                                                            | Start at the centre with positive segment length `l`, `n` steps and optional radial growth rate.                                         |
+| `new Hatching({ at, r, a, delta })`                                                         | Stroke parallel lines inside a circle. `a` is the angle of the spacing direction. Use a positive finite gap `delta`.                     |
+
+`rect.split({ orientation: "horizontal", split: [1, 2, 1] })` returns three rectangles side by side with relative widths 1, 2 and 1. Use `"vertical"` for stacked pieces or a single fraction such as `0.3` for a two-way split.
 
 ```ts
-const polygons = (s: SCanvas) => {
-  s.background(330, 70, 30)
-  let n = 3
-  s.forTiling({ n: 4, type: "square", margin: 0.1 }, ([x, y], [dX, dY]) => {
-    s.setFillColor(180 + 40 * x, 50 + 50 * y, 60)
-    s.fill(
-      new RegularPolygon({
-        at: [x + dX / 2, y + dY / 2],
-        n,
-        r: dX / 2.1,
-        a: s.t,
-      })
-    )
-    n++
+import { RoundedRect, type Sketch } from "solandra"
+
+export const label: Sketch = (s) => {
+  const at = s.meta.center
+  const size = 0.06 * Math.min(1, s.meta.bottom)
+  const text = { size, font: "sans-serif" }
+  const w = s.measureText(text, "Solandra").width + 2 * size
+  const box = new RoundedRect({ at, w, h: 2 * size, r: size, align: "center" })
+
+  s.background(40, 30, 96)
+  s.withContext(() => {
+    s.shadow = { size: 0.02, dX: 0, dY: 0.01 }
+    s.setFillColor(220, 45, 22)
+    s.fill(box)
   })
+  s.setFillColor(40, 30, 96)
+  s.fillText({ ...text, at, align: "center" }, "Solandra")
 }
 ```
 
-### Star
+- Set `s.lineWidth = 0.004` and `s.lineStyle = { cap: "round", join: "round" }`. Caps also accept `"butt"` or `"square"`, joins `"bevel"` or `"miter"`.
+- Set `s.dash = { pattern: [0.02, 0.01], offset: 0 }` for dashes. Use `s.dash = { pattern: [] }` to reset. Dash lengths, shadow blur and offsets use canvas units. `s.clearShadow()` removes the shadow.
+- Text methods take the config first and string second. Use `s.drawText` for outlines. `s.measureText` omits `at` and returns `TextMetrics`. Wait for custom fonts to load before measuring or drawing.
 
-A star shape.
+## Colour and gradients
 
-```ts
-const stars = (s: SCanvas) => {
-  let n = 3
-  s.background(30, 20, 80)
-  s.forTiling({ n: 4, type: "square", margin: 0.1 }, ([x, y], [dX, dY]) => {
-    s.setFillColor(20 + 30 * x, 25 + 75 * y, 45 + 5 * (1 + Math.sin(s.t + x)))
-    s.fill(
-      new Star({
-        at: [x + dX / 2, y + dY / 2],
-        n,
-        r: (dX * (2.2 + Math.cos(x + y + s.t))) / 6.1,
-        a: s.t,
-      })
-    )
-    n++
-  })
-}
-```
-
-### RoundedRect
-
-A rectangle with rounded corners.
+`s.background(h, s, l, a)`, `s.setFillColor(h, s, l, a)` and `s.setStrokeColor(h, s, l, a)` take hue (0–360), saturation and lightness (0–100) and optional alpha (0–1, default 1). For a `ColorSpec` object like `{ h: 190, s: 80, l: 40, a: 0.7 }`, use `backgroundFromSpec`, `setFillColorFromSpec` or `setStrokeColorFromSpec`. Painting a background preserves the current fill.
 
 ```ts
-const roundedRects = (s: SCanvas) => {
-  s.forTiling(
-    { n: 5, type: "proportionate", margin: 0.1 },
-    ([x, y], [dX, dY]) => {
-      s.setFillColor(s.t * 50 + 150 + x * 100, y * 40 + 60, 40)
-      s.fill(
-        new RoundedRect({
-          at: [x + dX / 6, y + dY / 6],
-          w: (dX * 2) / 3,
-          h: (dY * 2) / 3,
-          r: dX / 8,
-        })
-      )
-    }
-  )
-}
-```
+import { LinearGradient, harmony, mixColors, type Sketch } from "solandra"
 
-## Paths
-
-Solandra provides powerful tools for working with paths, which are sequences of connected points. There are two main types of paths: `SimplePath` for straight line segments and `Path` for curved segments.
-
-### SimplePath
-
-A `SimplePath` is a sequence of points connected by straight lines.
-
-```ts
-const tilesOfChaikin = (s: SCanvas) => {
-  s.forTiling({ n: 6, type: "square", margin: 0.1 }, ([x, y], [dX, dY]) => {
-    const midX = x + dX / 2
-    const midY = y + dY / 2
-    const ir = dX / 4
-    const da = Math.PI / 10
-
-    s.times(3, (n) => {
-      let points: Point2D[] = []
-      for (let a = 0; a < Math.PI * 2; a += da) {
-        const rr = 2 * s.random() + 1
-        points.push([
-          midX + ir * rr * Math.cos(a + da),
-          midY + ir * rr * Math.sin(a + da),
-        ])
-      }
-      const sp = SimplePath.startAt(points[0])
-      points.slice(1).forEach((p) => sp.addPoint(p))
-      sp.close()
-      sp.chaikin({ n: 2 + n, looped: true }) // Smooth the path
-      s.lineWidth = 0.005
-      s.setStrokeColor(190 + x * 100, 90, 40 + y * 10, 0.75 * ((n + 3) / 5))
-      s.draw(sp)
-    })
-  })
-}
-```
-
-#### Measuring and sampling a SimplePath
-
-A `SimplePath` can be measured and sampled by distance travelled (not by point index), so evenly spaced proportions give evenly spaced results however unevenly the path's own points are spread.
-
-- `length`: the total length of the path
-- `pointAt(proportion)`: the point a proportion (0 to 1, clamped) of the way along
-- `tangentAt(proportion)`: the unit vector the path heads in there (`v.heading` for an angle)
-- `pointsAlong({ n, inclusive })`: `n` evenly spaced points; `inclusive: false` stops short of the end, which is what a closed path wants
-
-```ts
-const beads = (s: SCanvas) => {
-  const wave = SimplePath.withPoints(
-    s.build(s.range, { from: 0.05, to: 0.95, n: 41 }, (x) => [
-      x,
-      0.3 + 0.15 * Math.sin(x * 8),
-    ])
-  )
-  s.draw(wave)
-  wave.pointsAlong({ n: 30 }).forEach((at) => {
-    s.fill(new Circle({ at, r: 0.01 }))
-  })
-}
-```
-
-#### Measuring a SimplePath as a shape
-
-- `boundingBox`: the smallest box containing every point, as `{ at, w, h }`, which is what `Rect` takes, so `new Rect(path.boundingBox)` is the box itself
-- `area`: the area enclosed, taking the path as closed whether or not `close` was called, always positive whichever way round the points go
-- `containsPoint(at)`: whether a point falls inside it, concave shapes included
-- `convexHull`: the smallest convex path containing all its points, closed (the standalone `convexHull(points)` does the same for bare points)
-- `simplified({ tolerance })`: a copy with the points that barely change the shape dropped (Ramer-Douglas-Peucker); everything left out lies within `tolerance` (default 0.01) of what remains
-
-```ts
-const inside = (s: SCanvas) => {
-  const outline = new Star({ at: s.meta.center, n: 7, r: 0.35, r2: 0.16 }).path
-  s.draw(outline)
-  s.draw(new Rect(outline.boundingBox))
-  // dots inside the star itself, not merely inside its bounding box
-  s.times(500, () => {
-    const at = s.randomPoint()
-    if (outline.containsPoint(at)) s.fill(new Circle({ at, r: 0.006 }))
-  })
-}
-```
-
-#### `SimplePath.flowLine`
-
-Traces a path through a vector field, starting at `from` and repeatedly stepping in whatever direction the field points in there. The field is sampled for direction only (the vector is normalized), so every step is `step` long (default 0.01) however strong the field is, and `n` (default 100) sets how many steps to take. `until` stops a line early, most usefully when it leaves the canvas. Any function from a point to a vector will do; `curl2` is the usual one.
-
-```ts
-const streamers = (s: SCanvas) => {
-  s.times(120, () => {
-    s.draw(
-      SimplePath.flowLine({
-        from: s.randomPoint(),
-        field: ([x, y]) => curl2(x * 2.5, y * 2.5),
-        n: 120,
-        step: 0.005,
-        until: (at) => !s.inDrawing(at),
-      })
-    )
-  })
-}
-```
-
-#### `offset`
-
-`offset({ distance, miterLimit })` gives back the parallel path: every point shifted sideways by the same amount. A positive distance moves a quarter turn clockwise from the direction of travel as it appears on screen (y increases downwards), so a path drawn left to right is offset downwards, and a closed path drawn clockwise, as the built in shapes' paths are, is offset inwards. Corners are mitred; `miterLimit` (default 4, in multiples of the distance) caps how far a very sharp corner may be thrown out. Offsetting further than the radius of a path's own curves folds it into loops, so `simplified` first or offset less far.
-
-```ts
-const ribbonsAndContours = (s: SCanvas) => {
-  // a line offset each way and joined up: a filled band
-  const line = SimplePath.withPoints(
-    s.build(s.range, { n: 15 }, (x) => [x, 0.3 + 0.05 * Math.sin(x * 9)])
-  ).chaikin({ n: 3 })
-  s.fill(
-    line
-      .offset({ distance: 0.02 })
-      .withAppended(line.offset({ distance: -0.02 }).reversed)
-      .close()
-  )
-
-  // stepping the distance instead: contours, each further inside the last
-  const outline = new Star({ at: [0.5, 0.7], n: 7, r: 0.25 }).path
-  s.range({ from: 0, to: 0.12, n: 11 }, (d) => {
-    s.draw(outline.offset({ distance: d }))
-  })
-}
-```
-
-### Path (with curves)
-
-A `Path` can contain both straight and curved segments. The `addCurveTo` method allows for creating complex, organic shapes.
-
-```ts
-const curves1 = (s: SCanvas) => {
+export const rings: Sketch = (s) => {
+  const [cool, warm] = harmony({ h: 200, s: 82, l: 58 })
+  const r = 0.44 * Math.min(1, s.meta.bottom)
   s.backgroundGradient(
     new LinearGradient({
       from: [0, 0],
-      to: [0, 1],
+      to: [1, s.meta.bottom],
       colors: [
-        [0, { h: 215, s: 20, l: 90 }],
-        [1, { h: 140, s: 20, l: 90 }],
+        [0, { ...cool, l: 12 }],
+        [1, { ...warm, l: 22 }],
       ],
     })
   )
-  s.forTiling({ n: 12, margin: 0.1 }, ([x, y], [dX, dY]) => {
-    s.setStrokeColor(20 + x * 40, 90 - 20 * y, 50)
-    s.draw(
-      Path.startAt([x, y + dY]).addCurveTo([x + dX, y + dY], {
-        polarity: s.randomPolarity(),
-        curveSize: x * 2,
-        curveAngle: x,
-        bulbousness: y,
-      })
-    )
+  s.forRadialTiling({ n: 24, rings: 5, r }, (_, cell, { ring, sector }) => {
+    s.setFillColorFromSpec(mixColors(cool, warm, ring / 4))
+    if ((ring + sector) % 3 !== 0) s.fill(cell)
   })
 }
 ```
 
-### Path Manipulations
+- Gradient stops are `[position, ColorSpec]` pairs with positions from 0 to 1. Use `new RadialGradient({ start, end, rStart, rEnd, colors })` for two circles. Both gradient classes work with `s.backgroundGradient`, `s.setFillGradient` and `s.setStrokeGradient`.
+- `harmony(base, { type: "triadic" })` returns colour specs. Other schemes include `"complementary"` (default), `"analogous"`, `"splitComplementary"`, `"tetradic"` and `"monochrome"`. `mixColors(a, b, t)` follows the shorter route around the hue circle.
+- `simpleLinearGradient(a, b, steps)` returns a function from step index to colour spec. Its endpoints are indices 0 and `steps`. Use `hueRange`, `saturationRange`, `lightnessRange` or `alphaRange` to vary one channel.
+- `palettePreset("warmth", 8)` returns eight HSL tuples. Use `s.setFillColor(...s.sample(colours))` with such an array. `palette({ a, b, c, d, steps })` takes four triples for a custom cosine palette. `hsla(h, s, l, a)` returns a CSS string.
 
-Paths can be manipulated in various ways to create interesting effects.
+## Layout and iteration
 
-#### `exploded`
+Use integer counts. For a rectangular cell the callback is `(topLeft, [w, h], center, i)`. The index starts at zero. These helpers supply coordinates in the original drawing space. They do not translate or clip the context for each tile.
 
-The `exploded` method breaks a path into its individual segments, which can then be manipulated independently.
+| Call on `s`                                         | Result                                                                                                                                        |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `forMargin(0.05, fn)`                               | One inset rectangle. Keep twice the margin smaller than the shorter side.                                                                     |
+| `forHorizontal({ n, margin }, fn)`                  | A row of `n` vertical strips.                                                                                                                 |
+| `forVertical({ n, margin }, fn)`                    | A column of `n` horizontal strips.                                                                                                            |
+| `forTiling({ n, margin }, fn)`                      | `n` columns and `n` rows by default. Traverses each column downwards. Set `order: "rowFirst"` to traverse across.                             |
+| `forTiling({ n, type: "square" }, fn)`              | `n` columns of squares, vertically centred with `Math.floor(n * s.meta.bottom)` rows. Very wide canvases can yield zero rows.                 |
+| `forGrid({ minX, maxX, minY, maxY }, fn)`           | Integer lattice including both bounds. Receives `([x, y], i)`. Map the integers to drawing coordinates yourself.                              |
+| `aroundCircle({ at, r, n }, fn)`                    | `n` equally spaced positions, each passed as `(point, i)`.                                                                                    |
+| `forRadialTiling({ n, rings, r, innerRadius }, fn)` | `n` sectors per ring. Receives `(center, hollowArc, { r, r2, a, a2, ring, sector }, i)`. Optional `from` and `to` limit the sweep in radians. |
+| `times(n, fn)`, `downFrom(n, fn)`                   | Indices 0 through `n - 1`, or `n` down to 1.                                                                                                  |
+| `range({ from, to, n }, fn)`                        | Exactly `n` values for positive integer `n`. Defaults to 0 through 1. For `n: 1`, visits only `from`.                                         |
 
-```ts
-const dividing4 = (s: SCanvas) => {
-  s.background(45, 20, 95)
-  new RegularPolygon({ at: s.meta.center, r: 0.4, n: 24 }).path.segmented
-    .flatMap((s) => s.exploded({ scale: 0.8, magnitude: 1.1 }))
-    .map((s, i) =>
-      s
-        .rotated((i * Math.PI) / 4)
-        .moved([s.gaussian({ sd: 0.06 }), s.gaussian({ sd: 0.04 })])
-    )
-    .forEach((s, i) => {
-      s.setFillColor(210 + (i % 40), 80, 60, 0.8)
-      s.fill(s)
-    })
-}
-```
+`s.range({ n: 3 }, fn)` visits 0, 0.5 and 1. Use `inclusive: false` to exclude the end, especially for angles around a full circle. `evenProportions({ n, inclusive })` returns an array of fractions. `s.build(iterator, config, map)` collects callback results into an array. `s.withRandomOrder(s.forTiling, { n: 6 }, fn)` shuffles the visits, useful for overlapping motifs.
 
-#### `subdivide`
+## Paths and curves
 
-The `subdivide` method can be used to create interesting geometric patterns within a path.
-
-```ts
-const dividing8 = (s: SCanvas) => {
-  s.background(0, 0, 85)
-  s.setFillColor(0, 0, 20)
-  s.fill(new RegularPolygon({ n: 6, at: s.meta.center, r: 0.44 }))
-  new RegularPolygon({ n: 6, at: s.meta.center, r: 0.4 }).path
-    .subdivide({ m: 1, n: 5 })
-    .forEach((s, i) => {
-      s.setFillColor(i * 20, 50, 50)
-      s.fill(s)
-    })
-}
-```
-
-#### `curvify`
-
-The `curvify` method converts the straight line segments of a path into curves.
+Choose `SimplePath` for polylines, polygon geometry, smoothing and distance sampling. Start with `SimplePath.startAt(p).addPoint(q)` or `SimplePath.withPoints(points)`. The latter uses the supplied array directly. Call `.close()` once to append the first point when a closing stroke is needed.
 
 ```ts
-const curvify = (s: SCanvas) => {
-  s.background(150, 90, 30)
-  s.setStrokeColor(0, 0, 95, 0.4)
-  s.times(20, () => {
-    s.draw(
-      new RegularPolygon({ at: s.meta.center, r: 0.3, n: 11 }).path.curvify(
-        () => ({
-          curveSize: s.gaussian({ mean: 2, sd: 0.5 }),
-          polarity: s.randomPolarity(),
-        })
-      )
-    )
-  })
-}
-```
+import { Circle, SimplePath, type Point2D, type Sketch } from "solandra"
 
-## Tiling and Iteration
-
-Solandra provides several methods for creating repeating patterns and iterating over areas of the canvas.
-
-### `forTiling`
-
-The `forTiling` method is used to create a grid of tiles. You can specify the number of tiles, the type of grid (e.g., "square"), and the margin between tiles.
-
-```ts
-const rainbow = (s: SCanvas) => {
-  s.withRandomOrder(
-    s.forTiling,
-    { n: 20, type: "square", margin: 0.1 },
-    ([i, j], [di, dj]) => {
-      s.doProportion(0.6, () => {
-        s.setStrokeColor(i * 100, 80, 30 + j * 30, 0.9)
-        s.lineWidth = 0.02 + 0.02 * (1 - i)
-        s.draw(
-          new Line(
-            [i + di / 4, j + dj / 4],
-            [
-              i + (di * 3 * j * s.randomPolarity()) / 4,
-              j + (dj * 5 * (1 + s.random())) / 4,
-            ]
-          )
-        )
-      })
-    }
+export const beads: Sketch = (s) => {
+  const { bottom } = s.meta
+  const points = s.build(
+    s.range,
+    { from: 0.08, to: 0.92, n: 41 },
+    (x): Point2D => [x, bottom * (0.5 + 0.24 * Math.sin(12 * x + s.t))]
   )
+  const path = SimplePath.withPoints(points).chaikin({ n: 2 })
+  const d = 0.012 * Math.min(1, bottom)
+  const ribbon = path
+    .offset({ distance: d })
+    .withAppended(path.offset({ distance: -d }).reversed)
+    .close()
+
+  s.background(42, 30, 94)
+  s.setFillColor(210, 50, 30)
+  s.fill(ribbon)
+  s.setFillColor(15, 90, 60)
+  s.alongPath({ path, n: 20 }, (at) => s.fill(new Circle({ at, r: 1.6 * d })))
 }
 ```
 
-### `forHorizontal` and `forVertical`
+- **Distance** — `path.length` is total travel. `pointAt(t)` and `tangentAt(t)` use a fraction of that length. `pointsAlong({ n })` returns evenly spaced points. `s.alongPath({ path, n }, fn)` passes `(point, tangentAngle, i)`. Use `inclusive: false` on a closed path to avoid drawing the start twice.
+- **Geometry** — Read `.boundingBox` (`{ at, w, h }`), `.centroid` (vertex average), `.area` and `.convexHull`. Test `.containsPoint(pt)`. The standalone `convexHull(points)` returns an array of vertices. `.simplified({ tolerance })` reduces point count. `.offset({ distance })` moves to the right of travel for positive distances. Large offsets can self-intersect.
+- **In place** — `addPoint`, `close`, `chaikin`, `transformPoints` and `transformLoopedPoints` change the path. Use `chaikin({ n: 2, looped: true })` for smooth closed outlines. Each pass roughly doubles the point count.
+- **New paths** — `.moved([dx, dy])`, `.rotated(angle)`, `.scaled(factor)`, `.transformed(fn)`, `.transformedLooped(fn)` and the getter `.reversed` return new paths. Rotation and scaling use the centroid. For jitter on closed paths, use the looped transform to keep the last point equal to the first.
+- **Pieces** — `.segmented` divides a shape around its centroid. `.exploded({ magnitude, scale })` returns displaced segments. `.subdivide({ m, n })` returns two pieces. Use ordered indices `0 <= m < n` within the distinct vertex positions of the polygon, excluding the repeated closing vertex.
+- **Conversions** — Use `.path` on a line, rectangle, regular polygon, star or spiral. These shapes also work directly with `s.alongPath`. Use `.toPath(64)` on a circle, ellipse, rounded rectangle, arc or hollow arc for a sampled outline.
 
-These methods iterate over horizontal or vertical bands of the canvas.
+Use `Path` for cubic curves. Append edges in place with `addLineTo(point)`, `addCurveTo(point, config)` or `addCurve({ to, ...config })`. To close an outline, add an edge back to the starting point. The two curves below travel in opposite directions, so the same polarity makes opposite sides of a leaf.
 
 ```ts
-const horizontal = (s: SCanvas) => {
-  s.backgroundGradient(
-    new LinearGradient({
-      from: [0, 0],
-      to: [1, 0],
-      colors: [
-        [0, { h: 0, s: 0, l: 95 }],
-        [1, { h: 0, s: 0, l: 85 }],
-      ],
-    })
-  )
-  s.forHorizontal({ n: 20, margin: 0.1 }, ([x, y], [dX, dY]) => {
-    s.setStrokeColor(x * 360, 90, 40)
-    s.draw(new Line([x, y], [x + dX, y + dY]))
-  })
-}
+import { Path, type Point2D, type Sketch } from "solandra"
 
-const vertical = (s: SCanvas) => {
-  s.backgroundGradient(
-    new LinearGradient({
-      from: [0, 0],
-      to: [0, 1],
-      colors: [
-        [0, { h: 50, s: 40, l: 95 }],
-        [1, { h: 30, s: 40, l: 90 }],
-      ],
-    })
-  )
-  s.forVertical({ n: 20, margin: 0.1 }, ([x, y], [dX, dY]) => {
-    const points = s.build(s.range, { from: x, to: x + dX, n: 21 }, (vX) => {
-      return s.perturb({ at: [vX, y + dY / 2], magnitude: dY / 4 })
-    })
-    s.lineWidth = 0.01 / s.meta.aspectRatio
-    s.setStrokeColor(y * 60, 90, 40)
-    s.draw(SimplePath.withPoints(points))
-  })
+export const leaf: Sketch = (s) => {
+  const y = s.meta.center[1]
+  const start: Point2D = [0.15, y]
+  const bend = {
+    curveSize: 0.6 * Math.min(1, s.meta.bottom),
+    polarity: 1,
+  } as const
+  const shape = Path.startAt(start)
+    .addCurveTo([0.85, y], bend)
+    .addCurveTo(start, bend)
+  s.background(50, 40, 94)
+  s.setFillColor(160, 60, 32)
+  s.fill(shape)
 }
 ```
 
-### `alongPath`
+`polarity` is 1 or -1. `curveSize` controls the bend relative to the edge length. `curveAngle`, `bulbousness` and `twist` adjust the control points. Convert a polyline to a `Path` with `simple.curvify(i => i % 2 ? { curveSize: 0.4 } : null)`. Returning `null` keeps an edge straight. `CompoundPath.withPaths(a, b)` traces multiple shapes together. A custom `Traceable` implements `traceIn(ctx)` and adds geometry to the current canvas path, leaving the actual fill or stroke to Solandra.
 
-Iterates over `n` points spread evenly by distance along a path, giving the point, the angle the path is heading in there, and an index. Takes a `SimplePath` or anything with a `path` (`Line`, `Rect`, `RegularPolygon`, `Star`, `Spiral`). Pass `inclusive: false` for a closed path.
+## Transforms, symmetry and clipping
+
+Transforms are scoped to their callbacks. Rotation and scaling operate about the current origin. To rotate a motif in its own tile, translate to the tile centre, rotate, then draw around local `[0, 0]`. The original `s.meta` stays unchanged.
 
 ```ts
-const alongAStar = (s: SCanvas) => {
-  const star = new Star({ at: s.meta.center, n: 5, r: 0.28, r2: 0.13 })
-  s.alongPath({ path: star, n: 60, inclusive: false }, (at, angle, i) => {
-    s.setFillColor(45 + i * 3, 85, 60)
-    s.withTranslation(at, () => {
+import { Circle, Hatching, type Sketch } from "solandra"
+
+export const print: Sketch = (s) => {
+  s.background(40, 35, 94)
+  s.setStrokeColor(205, 55, 22)
+  s.forTiling({ n: 5, type: "square", margin: 0.05 }, (_, [w], center) => {
+    const angle = s.sample([0, Math.PI / 4, Math.PI / 2])
+    s.withTranslation(center, () => {
       s.withRotation(angle, () => {
-        s.fill(new Rect({ at: [0, 0], w: 0.006, h: 0.04, align: "center" }))
-      })
-    })
-  })
-}
-```
-
-### `aroundCircle`
-
-The `aroundCircle` method iterates over points on the circumference of a circle.
-
-```ts
-const circleText = (s: SCanvas) => {
-  s.aroundCircle({ r: 0.25, n: 12 }, ([x, y], i) => {
-    s.times(5, (n) => {
-      s.setFillColor(i * 5 + n, 75, 35, 0.2 * n)
-      s.fillText(
-        {
-          at: s.perturb({ at: [x, y] }),
-          size: 0.05,
-          align: "left",
-        },
-        (i + 1).toString()
-      )
-    })
-  })
-}
-```
-
-### `forRadialTiling`
-
-`forTiling` in circles: `rings` of cells going out from a centre, each ring divided into `n` sectors. The callback gets the point at the middle of the cell, the cell itself as a `HollowArc` (ready to `fill` or `draw`), its bounds (`r`, `r2`, `a`, `a2`, plus `ring` and `sector`) and a sequential index. `at` defaults to the canvas centre and `r` to 0.5; `innerRadius` leaves a hole in the middle, `from`/`to` cover part of a turn for a fan rather than a full circle, and `order` is `"ringFirst"` (default, round each ring in turn) or `"sectorFirst"` (out along each sector).
-
-```ts
-const rose = (s: SCanvas) => {
-  s.background(235, 25, 8)
-  s.forRadialTiling(
-    { n: 12, rings: 3, r: 0.46, innerRadius: 0.09 },
-    (at, cell, { ring, a, a2 }) => {
-      s.setFillColor(210 + ring * 40, 60, 25 + ring * 8, 0.9)
-      s.fill(cell)
-      // the middle of the cell, turned to face outwards along it
-      s.withTranslation(at, () => {
-        s.withRotation((a + a2) / 2, () => {
-          s.setFillColor(40 - ring * 10, 80, 60, 0.85)
-          s.fill(new Ellipse({ at: [0, 0], w: 0.1 + ring * 0.03, h: 0.035 }))
+        s.lineWidth = w * 0.025
+        s.withClipping(new Circle({ at: [0, 0], r: w * 0.45 }), () => {
+          s.draw(new Hatching({ at: [0, 0], r: w, a: 0, delta: w * 0.08 }))
         })
       })
-    }
-  )
-}
-```
-
-## Colors and Gradients
-
-Solandra uses the HSL (Hue, Saturation, Lightness) color model, which is often more intuitive for generative art than RGB.
-
-### Setting Colors
-
-You can set the fill and stroke colors using `setFillColor` and `setStrokeColor`.
-
-```ts
-s.setFillColor(hue, saturation, lightness, alpha)
-s.setStrokeColor(hue, saturation, lightness, alpha)
-```
-
-### Linear Gradients
-
-A linear gradient transitions colors along a straight line.
-
-```ts
-const gradients1 = (s: SCanvas) => {
-  const { right, bottom } = s.meta
-  s.setFillGradient(
-    new LinearGradient({
-      from: [0, 0],
-      to: [right, bottom],
-      colors: [
-        [0, { h: 210 + s.t * 100, s: 80, l: 60 }],
-        [0.5, { h: 250 + s.t * 100, s: 80, l: 60 }],
-        [1.0, { h: 280 + s.t * 100, s: 80, l: 60 }],
-      ],
     })
-  )
-  s.fill(new Rect({ at: [0, 0], w: right, h: bottom }))
+  })
 }
 ```
 
-### Radial Gradients
+- `s.withScale([sx, sy], fn)` scales both geometry and strokes. `s.withTransform({ hScale, hSkew, vSkew, vScale, dX, dY }, fn)` applies an affine transform.
+- `s.withBlendMode("multiply", fn)` sets a canvas composite operation. `s.withClipping(shape, fn)` confines the drawing to the shape's interior.
+- `s.withSymmetry({ type: "rotational", n: 6, at: s.meta.center }, fn)` calls `fn(i, reflected)` six times around the specified point. Draw in the original coordinates. `"mirror"` gives two copies across the chosen `axis` (`"vertical"` or `"horizontal"`). `"kaleidoscope"` gives `2 * n` copies. Make random choices **before** the callback to repeat identical geometry.
 
-A radial gradient transitions colors outwards from a central point.
+## Seeded randomness and noise
+
+Pass an explicit seed to make a composition reproducible. Use the sketch's random methods consistently. Every draw from the generator advances its state, so adding one random call or changing traversal order affects later choices. For independent layers, give each its own seed with `s.resetRandomNumberGenerator(seed)` or use a separate `new RNG(seed)`.
+
+| Goal             | API                                                                                                                                                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uniform value    | `s.random()` in [0, 1), `s.randomAngle()` in [0, 2π), `s.randomPolarity()` for 1 or -1.                                                                                                                                                                    |
+| Integer          | `s.uniformRandomInt({ from: 2, to: 6 })` includes both ends. Pass `inclusive: false` to exclude 6. A standalone `rng.integer(max)` always excludes the upper bound.                                                                                        |
+| Selection        | `s.sample(items)` picks one. `s.samples(n, items)` samples with replacement. `s.shuffle([...items])` protects the original array because shuffle mutates its argument.                                                                                     |
+| Weighted choice  | `s.doProportion(0.2, fn)` runs 20% of the time. `s.proportionately([[3, () => 10], [1, () => 20]])` returns 10 three times as often as 20 on average.                                                                                                      |
+| Positions        | `s.randomPoint()` samples the canvas. `s.uniformGridPoint({ minX, maxX, minY, maxY })` samples integer coordinates. `s.perturb({ at, magnitude: 0.1 })` adds up to ±0.05 on each axis.                                                                     |
+| Distributions    | `s.gaussian({ mean: 0, sd: 1 })` is unbounded. Clamp sizes if necessary. `s.poisson(4)` gives a non-negative integer with mean 4.                                                                                                                          |
+| Separated points | `s.forPoissonDiskPoints({ minDist: 0.04 }, (at, i) => ...)` spaces centres across the canvas. Keep radii below half the minimum distance to avoid overlap. For a custom region use `poissonDiskPoints({ width, height, minDist, rng: () => s.random() })`. |
+
+Noise is a function of coordinates. Sample nearby coordinates to get related values. Multiply inputs to increase the level of detail, offset them by a seeded value for different compositions and shift them gradually with `s.t` for motion.
+
+- `perlin2(x, y)` gives smooth signed noise. Avoid sampling only at integer lattice points, where the value is zero.
+- `fbm2(x, y, { octaves: 4, persistence: 0.5, lacunarity: 2 })` layers frequencies. Persistence controls amplitude decay and lacunarity controls frequency growth.
+- `worley2(x, y, { feature: "difference" })` gives the difference between the two nearest feature distances, small at cell boundaries. Use `"f1"` or `"f2"` for individual distances. `worleyCell2(x, y)` returns `{ cell, at, id, f1, f2 }`. Both support `jitter` and `metric` (`"euclidean"`, `"manhattan"` or `"chebyshev"`).
+- `curl2(x, y)` returns a vector. `SimplePath.flowLine` normalises the field at each step and stops at the step limit, a zero vector or a true `until` result.
 
 ```ts
-const gradients2 = (s: SCanvas) => {
-  const { right, bottom, center } = s.meta
+import { SimplePath, curl2, type Sketch } from "solandra"
 
-  s.setFillGradient(
-    new RadialGradient({
-      start: center,
-      end: [right, bottom],
-      rStart: 0.0,
-      rEnd: 2 * Math.max(bottom, right),
-      colors: [
-        [0, { h: 0 + s.t * 40, s: 80, l: 60 }],
-        [0.7, { h: 50 + s.t * 20, s: 90, l: 60 }],
-        [1.0, { h: 1000 + s.t * 20, s: 80, l: 60 }],
-      ],
+export const currents: Sketch = (s) => {
+  s.background(210, 35, 12)
+  s.lineWidth = 0.002
+  const offset = 100 * s.random()
+  s.forPoissonDiskPoints({ minDist: 0.045 }, (from) => {
+    const line = SimplePath.flowLine({
+      from,
+      field: ([x, y]) => curl2(3 * x + offset, 3 * y + 0.1 * s.t),
+      step: 0.004,
+      n: 60,
+      until: (at) => !s.inDrawing(at),
     })
-  )
-  s.fill(new Rect({ at: [0, 0], w: right, h: bottom }))
-}
-```
-
-### Color Helpers
-
-Solandra includes helper functions to generate color palettes and ranges.
-
-- `hueRange`: Creates a range of colors by interpolating hue.
-- `saturationRange`: Creates a range of colors by interpolating saturation.
-- `lightnessRange`: Creates a range of colors by interpolating lightness.
-- `palettePreset`: Provides access to a set of predefined color palettes.
-- `harmony(base, config)`: The classic colour schemes around a colour. `type` is `"complementary"` (default), `"analogous"`, `"triadic"`, `"tetradic"`, `"splitComplementary"` or `"monochrome"`. The base colour comes first, then its companions, all carrying its saturation, lightness and alpha (except `"monochrome"`, which varies lightness). `n` sets how many colours the open ended schemes give, `spread` how far apart they sit (degrees of hue, or of lightness for `"monochrome"`).
-- `mixColors(a, b, proportion)`: Blends two colours, taking the short way round the hue circle, so red (350) to orange (10) passes through 0 rather than sweeping the whole spectrum. Proportion defaults to 0.5 and is not clamped.
-
-```ts
-const scheme = (s: SCanvas) => {
-  const colors = harmony({ h: 15, s: 75, l: 55 }, { type: "analogous", n: 4 })
-  s.forTiling({ n: 12, type: "square" }, (at, [w, h]) => {
-    s.setFillColorFromSpec(s.sample(colors))
-    s.fill(new Rect({ at, w, h }))
-  })
-}
-
-const blend = (s: SCanvas) => {
-  s.forHorizontal({ n: 24 }, (at, [dX, dY], _c, i) => {
-    s.setFillColorFromSpec(
-      mixColors({ h: 350, s: 80, l: 55 }, { h: 40, s: 85, l: 60 }, i / 23)
-    )
-    s.fill(new Rect({ at, w: dX, h: dY }))
+    s.setStrokeColor(165 + 60 * from[0], 80, 70, 0.6)
+    s.draw(line)
   })
 }
 ```
 
-```ts
-const colourPalettes = (s: SCanvas) => {
-  s.background(30, 20, 90)
+## Vectors and collections
 
-  // Generate palettes from a preset name and number of colours:
-  const cs1 = palettePreset("rusty", 12)
-  const cs2 = palettePreset("autumnal", 12)
+Import vector functions individually or use `v` from `"solandra"`. For instance, `v.add(a, v.scale(v.subtract(b, a), 0.25))` equals `v.pointAlong(a, b, 0.25)`.
 
-  s.forHorizontal({ n: 12, margin: 0.1 }, (pt, [dX, dY], c, i) => {
-    const [h, s, l] = cs1[i]
-    s.setFillColor(h, s, l, 0.9)
-    s.fill(
-      new Rect({ at: s.perturb({ at: pt, magnitude: 0.05 }), w: dX, h: dY / 4 })
-    )
+- Use `distance(a, b)`, `magnitude(vec)`, `normalize(vec)`, `dot(a, b)`, `cross(a, b)` and `heading(vec)`. A zero vector normalises to `[0, 0]`.
+- `rotate(vec, angle)` rotates around the origin. `rotateAround(origin, point, angle)` rotates about a supplied point. `polarToCartesian(center, radius, angle)` locates a point on a circle.
+- `lerp({ from, to }, t)` interpolates numbers and can extrapolate. `clamp({ from, to }, value)` limits a value. `scaler({ minDomain, maxDomain, minRange, maxRange })` builds a mapping function. `scaler2d(xConfig, yConfig)` maps points.
+- `isoTransform(height)` returns a projection from `[x, y, z]` to a point. `hexTransform({ r })` maps lattice coordinates to hexagon centres. `triTransform({ s: side })` maps them to `{ at, flipped }` for triangles.
+- Collection helpers are available individually or through `c`. `pairWise(items)` and `tripleWise(items)` give overlapping windows. `tripleWise(items, true)` wraps around. `zip2(a, b)` stops at the shorter list. Use `sum(numbers)` and `arrayOf(n, init)` to total values and build arrays.
 
-    const [h2, s2, l2] = cs2[i]
-    s.setFillColor(h2, s2, l2, 0.9)
-    s.fill(
-      new Rect({
-        at: s.perturb({ at: add(pt, [0, dY / 4]), magnitude: 0.05 }),
-        w: dX,
-        h: dY / 4,
-      })
-    )
-  })
-}
-```
+## Animation and input
 
-## Randomness and Noise
+The host sets `s.t` in **seconds**. For a repeating cycle of duration `period`, use `Math.sin(2 * Math.PI * s.t / period)`. `s.oscillate({ from, to, rate })` starts at `to` and follows a cosine with `rate` in radians per second.
 
-Solandra provides a rich set of tools for incorporating randomness and noise into your creations, which is fundamental to generative art.
-
-### Basic Randomness
-
-You can generate random numbers using methods like `s.random()` (a float between 0 and 1), `s.randomPolarity()` (either 1 or -1), and `s.uniformRandomInt({ from, to })`.
-
-### Distributions
-
-Solandra supports various random number distributions, allowing for more controlled randomness.
-
-- `s.gaussian({ mean, sd })`: Samples from a normal (Gaussian) distribution.
-- `s.poisson(lambda)`: Samples from a Poisson distribution.
-
-### Perturbation and Sampling
-
-- `s.perturb({ at, magnitude })`: Randomly displaces a point.
-- `s.sample(array)`: Selects a random element from an array.
-- `s.shuffle(array)`: Reorders the input array in place and returns it.
-- `s.withRandomOrder(...)`: Executes a tiling function in a random order.
+To animate the first example, replace `paint(0)` with the following loop. Call the returned function on teardown, or return it from a React effect.
 
 ```ts
-const curls = (s: SCanvas) => {
-  const baseColor = s.uniformRandomInt({ from: 150, to: 250 })
-  s.background(baseColor, 20, 90)
-  // ...
-  s.times(s.uniformRandomInt({ from: 20, to: 100 }), () => {
-    const c = s.randomPoint()
-    let tail = s.perturb({ at: c, magnitude: 0.2 })
-    // ...
-    s.draw(
-      Path.startAt(c).addCurveTo(tail, {
-        curveSize: s.gaussian({
-          mean: 2,
-          sd: 1,
-        }),
-      })
-    )
-  })
-}
-```
-
-### Perlin Noise
-
-Perlin noise provides a way to generate natural-looking, organic randomness. Solandra provides `perlin2` for 2D noise.
-
-```ts
-const noise = (s: SCanvas) => {
-  s.forTiling({ n: 12, margin: 0.1 }, ([x, y], [dX, dY]) => {
-    const v = perlin2(x, y) * Math.PI * 2
-    s.setFillColor(s.t * 10 + 120 + v * 20, 80, 40)
-    s.fill(
-      new Arc({
-        at: [x + dX / 2, y + dY / 2],
-        r: dX / 2,
-        a: s.t + v,
-        a2: s.t + v + Math.PI / 2,
-      })
-    )
-  })
-}
-```
-
-### Fractal Noise
-
-`fbm2` sums several octaves of `perlin2`, each at a higher frequency and lower amplitude than the last, giving noise with detail at every scale (clouds, terrain, texture) rather than at just one. It stays in roughly the same range as `perlin2`. Configure with `octaves` (default 4), `persistence` (how much quieter each octave is, default 0.5) and `lacunarity` (how much finer each octave is, default 2).
-
-```ts
-const fractalClouds = (s: SCanvas) => {
-  s.forTiling({ n: 120, type: "square" }, ([x, y], [dX, dY]) => {
-    const n = fbm2(x * 3, y * 3, { octaves: 6, persistence: 0.55 })
-    s.setFillColor(210 - n * 30, 40 + n * 20, 55 + n * 45)
-    s.fill(new Rect({ at: [x, y], w: dX * 1.2, h: dY * 1.2 }))
-  })
-}
-```
-
-### Curl Noise
-
-`curl2` gives a smooth vector field taken from the curl of the noise, `(dn/dy, -dn/dx)`. Taking a noise value as an angle instead produces a field with sources and sinks, where everything eventually drains into the same few places; the curl of a field is divergence free, so lines following it swirl around each other indefinitely. Takes the same `octaves`, `persistence` and `lacunarity` as `fbm2` (one octave by default, i.e. plain `perlin2`) plus `epsilon`, the step used for the derivative (default 0.0001). Direction is what matters; use `v.normalize` (as `SimplePath.flowLine` does) if you need a unit vector.
-
-```ts
-const flowField = (s: SCanvas) => {
-  s.forTiling({ n: 22, type: "square" }, (_, [dX], [cX, cY]) => {
-    const [uX, uY] = v.normalize(curl2(cX * 2.5, cY * 2.5))
-    s.draw(
-      SimplePath.withPoints([
-        [cX, cY],
-        [cX + uX * dX, cY + uY * dX],
-      ])
-    )
-  })
-}
-```
-
-### Worley Noise
-
-`worley2` is cellular noise: space divided into cells, each with a feature point somewhere inside it, and the value at a point given by how far away the nearest of those points is. Where `perlin2` gives soft clouds this gives structure - scales, cobbles, cracked mud, stained glass. Coordinates are in cells, so `worley2(x * 8, y * 8)` puts eight cells across the canvas, and the value is a distance, roughly in [0, 1].
-
-- `feature`: `"f1"` (default, the nearest feature point), `"f2"` (the second nearest) or `"difference"` (the gap between them, which falls to zero exactly on the boundary between cells, so it draws the cracks rather than the cells)
-- `metric`: `"euclidean"` (default, round cells), `"manhattan"` (diamonds) or `"chebyshev"` (squares)
-- `jitter`: how far a feature point may stray from the middle of its cell, 1 (anywhere, the default) down to 0 (a perfectly regular grid)
-
-`worleyCell2` answers which cell a point is in rather than how far it is from one, for colouring cells as a whole: it gives the cell's integer coordinates, its feature point, a stable `id` (an integer in [0, 65535], handy modulo something for a colour) and both distances. Every point in a cell gets the same answer.
-
-```ts
-const mosaic = (s: SCanvas) => {
-  s.background(0, 0, 10)
-  s.forTiling({ n: 160, type: "square" }, ([x, y], [dX, dY], at) => {
-    const { id, f1, f2 } = worleyCell2(at[0] * 8, at[1] * 8, { jitter: 0.9 })
-    if (f2 - f1 < 0.04) return // grouting between the tiles
-    s.setFillColor(190 + (id % 100), 55, 30 + (id % 45))
-    s.fill(new Rect({ at: [x, y], w: dX, h: dY }))
-  })
-}
-```
-
-## Transforms
-
-Solandra allows you to apply transformations like translation, rotation, and scaling to your drawing operations. These are scoped operations, meaning they only affect the code within the supplied function.
-
-### `withTranslation`
-
-Moves the origin (0, 0) of the canvas.
-
-### `withRotation`
-
-Rotates the canvas around the origin. The angle is specified in radians.
-
-### `withScale`
-
-Scales the canvas.
-
-```ts
-const transforms = (s: SCanvas) => {
-  s.forTiling({ n: 8, type: "square", margin: 0.1 }, ([x, y], [dX, dY]) => {
-    s.setFillColor(120 + x * 100, 90, 50)
-    s.withTranslation([x + dX / 2, y + dY / 2], () =>
-      s.withRotation(x + y + s.t, () => {
-        s.fill(new Rect({ at: [-dX / 4, -dY / 4], w: dX / 2, h: dY / 2 }))
-      })
-    )
-  })
-}
-```
-
-### `withSymmetry`
-
-Draws the same thing several times over, arranged symmetrically: the callback runs once per copy with the canvas already rotated and/or reflected about `at` (the centre of the canvas by default). `type` is `"rotational"` (default, `n` copies around a full turn), `"mirror"` (a reflected pair, in the `"vertical"` or `"horizontal"` axis) or `"kaleidoscope"` (`n` rotations, each also drawn reflected, so 2n copies). The callback is given the index of the copy and whether it is a reflection.
-
-```ts
-const rosette = (s: SCanvas) => {
-  s.background(255, 30, 12)
-  s.withSymmetry({ n: 12 }, (i) => {
-    s.setFillColor(280 + i * 4, 70, 55, 0.55)
-    s.fill(new Ellipse({ at: [0.5, 0.16], w: 0.14, h: 0.34 }))
-  })
+function animate(draw: (seconds: number) => void) {
+  const start = performance.now()
+  let frame = 0
+  function tick(now: number) {
+    draw((now - start) / 1000)
+    frame = requestAnimationFrame(tick)
+  }
+  frame = requestAnimationFrame(tick)
+  return () => cancelAnimationFrame(frame)
 }
 
-const kaleidoscope = (s: SCanvas) => {
-  s.withSymmetry({ type: "kaleidoscope", n: 6 }, (i, reflected) => {
-    s.setFillColor(reflected ? 195 : 45, 85, 60, 0.7)
-    s.fill(new Circle({ at: [0.53, 0.08], r: 0.03 }))
-  })
-}
+const stop = animate(paint)
 ```
 
-## Advanced Features
+- The first example constructs a fresh seeded canvas each frame so colours stay stable. If reusing an instance, call `s.updateTime(seconds)` and `s.resetRandomNumberGenerator(42)` before each frame for the same effect. Time updates alone leave the generator running. Keep random calls in a consistent order.
+- For clean frames, repaint an opaque background or clear the canvas in the host. For trails, deliberately paint a translucent background over the previous frame. Fresh `SCanvas` instances reuse existing pixels.
+- For pointer input on a borderless canvas with matching CSS and backing aspect ratios, get `box = canvas.getBoundingClientRect()`. Map the pointer to `[(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.width]`. Both axes divide by **width**. Update host state and repaint. The exported `StatefulSketch<S>` type describes a named sketch with `initialState`, `sketch(s, state)` and an optional `handleMessage({ type: "click", at }, state)` returning the next state. The host dispatches messages.
 
-Solandra also provides a range of advanced features for creating more complex and interesting effects.
+## Images, shaders and export
 
-### `withClipping`
+`s.drawImage({ image, at, w, h })` accepts a loaded `CanvasImageSource`. The default destination is the whole canvas. Set both dimensions to preserve the image aspect ratio in a smaller area.
 
-The `withClipping` method allows you to use a shape as a mask, so that subsequent drawing operations are only visible within the bounds of that shape.
-
-```ts
-const clipping = (s: SCanvas) => {
-  const { center, bottom, right } = s.meta
-  const size = Math.min(bottom, right) * 0.8
-  s.background(120 + s.t * 50, 40, 90)
-  s.lineWidth = 0.005
-  s.range({ from: 1, to: 4, n: 5 }, (n) =>
-    s.withTranslation([0.037 * n * n, bottom * 0.037 * n * n], () =>
-      s.withScale([0.1 * n, 0.1 * n], () =>
-        s.withClipping(new Ellipse({ at: center, w: size, h: size }), () =>
-          s.forTiling(
-            { n: 60 / (8 - n), type: "square" },
-            ([x, y], [dX, dY]) => {
-              s.setStrokeColor(120 + x * 120 + s.t * 50, 90 - 20 * y, 40)
-              s.proportionately([
-                [1, () => s.draw(new Line([x, y], [x + dX, y + dY]))],
-                [2, () => s.draw(new Line([x + dX, y], [x, y + dY]))],
-                [1, () => s.draw(new Line([x, y], [x, y + dY]))],
-              ])
-            }
-          )
-        )
-      )
-    )
-  )
-}
-```
-
-### Shadows
-
-You can add shadows to your shapes by setting the `s.shadow` property.
+`render` creates an `ImageBitmap` from a sketch using `OffscreenCanvas`. Its `w` and `h` are positive integer **pixels**, while `drawImage` uses drawing units. Close bitmaps after their last use.
 
 ```ts
-const shadows = (s: SCanvas) => {
-  s.background(10, 30, 95)
-  s.forTiling(
-    { n: 6, type: "square", order: "rowFirst", margin: 0.05 },
-    (pt, [dX], _c, t) => {
-      const i = t % 6
-      const j = Math.floor(t / 6)
+import { Circle, render, type Sketch } from "solandra"
 
-      s.setFillColor(t, 90, 40, 0.75)
-      s.shadow = { size: t * 0.001, dX: (i - 2.5) * 0.01, dY: j * 0.01 }
-      s.fill(
-        new Rect({
-          at: add([dX / 6, dX / 6], pt),
-          w: (dX * 2) / 3,
-          h: (dX * 2) / 3,
-        })
-      )
-    }
-  )
-}
-```
-
-### Dashes
-
-You can draw dashed lines by setting the `s.dash` property.
-
-```ts
-const dashes = (s: SCanvas) => {
-  s.background(0, 0, 5)
-  s.forTiling({ n: 5, margin: 0.1, type: "square" }, (_pt, [dX], at, i) => {
-    s.lineWidth = 0.005
-    s.dash = { offset: s.t / 20, pattern: [0.001 * (5 + i), 0.002 * (5 + i)] }
-    s.setStrokeColor(45 + i * 10, 100, 70, 0.9)
-    s.draw(new RegularPolygon({ at, n: 6, r: dX / 3 }))
-  })
-}
-```
-
-### Hatching
-
-The `Hatching` shape creates a pattern of parallel lines, which can be used for shading.
-
-```ts
-const hatching = (s: SCanvas) => {
-  s.lineWidth = 0.001
-  s.range({ from: 1, to: 0.2, n: 5, inclusive: true }, (n) => {
-    s.setStrokeColor(215 - n * 75, 90, 10 + n * 30)
-    const s = (1.5 + Math.cos(s.t)) / 2
-    s.draw(
-      new Hatching({
-        at: s.meta.center,
-        r: n * s,
-        delta: 0.01,
-        a: (n * 16) / Math.PI,
-      })
-    )
-  })
-}
-```
-
-### Spiral
-
-The `Spiral` shape generates a spiral path.
-
-```ts
-const spirals = (s: SCanvas) => {
-  s.background(195, 30, 95)
-  s.lineWidth = 0.0025
-  new Spiral({
-    at: s.meta.center,
-    l: 0.05,
-    n: 400,
-    rate: s.oscillate({ from: 0.004, to: 0.005, rate: 0.15 }),
-  }).path.edges.forEach((edge, i) => {
-    s.setStrokeColor(i / 3, 70, 30)
-    s.draw(edge.rotated(Math.PI / 4 + (i * Math.PI) / 2))
-  })
-}
-```
-
-## Vectors and Utilities
-
-Points are plain `[number, number]` tuples. Solandra ships with pure vector functions, available on the `v` namespace object, that return new values without mutating inputs:
-
-- `v.add(a, b)`, `v.subtract(a, b)`, `v.scale(p, factor)`: Basic arithmetic.
-- `v.magnitude(p)`, `v.distance(a, b)`: Lengths.
-- `v.normalize(p)`: Unit vector (returns `[0, 0]` for the zero vector).
-- `v.dot(a, b)`, `v.cross(a, b)`: Dot product and 2D scalar cross product (sign tells you orientation).
-- `v.heading(p)`: Angle of a vector in radians; `v.polarToCartesian(center, radius, angle)` goes the other way.
-- `v.rotate(p, angle)`, `v.rotateAround(origin, p, angle)`: Rotation.
-- `v.pointAlong(a, b, proportion)`: Interpolate between two points.
-
-There are also numeric helpers:
-
-- `clamp({ from, to }, n)`: Constrain a number to a range.
-- `lerp({ from, to }, proportion)`: Linear interpolation between two numbers.
-- `scaler(config)` and `scaler2d(c1, c2)`: Map values between ranges.
-- `centroid(points)`: The average of a set of points.
-- `convexHull(points)`: The smallest convex polygon containing a set of points, as if a rubber band were stretched around them, starting from the leftmost and going round clockwise as drawn. Points inside, or along an edge, are left out.
-
-```ts
-import { v, clamp, lerp } from "solandra"
-
-const mid = v.pointAlong([0.1, 0.1], [0.9, 0.5], 0.5)
-const direction = v.heading(v.subtract([0.9, 0.5], [0.1, 0.1]))
-const eased = lerp({ from: 0.2, to: 0.8 }, 0.25)
-```
-
-## Animation
-
-Solandra supports animation through the `s.t` variable, which represents the current time in seconds. By incorporating `s.t` into your drawing logic, you can create dynamic and evolving artworks.
-
-```ts
-const lowResAnimation3 = (s: SCanvas) => {
-  const scaleXY = scaler2d(
-    {
-      minDomain: 0.1,
-      maxDomain: 0.9,
-      minRange: -2 * Math.PI,
-      maxRange: Math.PI,
+export const stamp: Sketch = (s) => {
+  const image = render({
+    w: 512,
+    h: 512,
+    seed: 42,
+    time: s.t,
+    sketch: (layer) => {
+      layer.setFillColor(18, 90, 55)
+      layer.fill(new Circle({ at: layer.meta.center, r: 0.45 }))
     },
-    {
-      minDomain: 0.1,
-      maxDomain: s.meta.bottom - 0.1,
-      minRange: -1.5,
-      maxRange: 1.5,
-    }
-  )
-  s.background(s.t * 20 + 95, 15, 10)
-  s.forTiling({ n: 35, type: "square", margin: 0.05 }, ([x, y], [w], at) => {
-    const [sX, sY] = scaleXY([x, y])
-    const eqn = Math.cos(s.t / 1.2 + sX)
-    const alpha = clamp({ from: 0.15, to: 1 }, 1 - Math.abs(sY - eqn))
-    s.setFillColor(s.t * 20 + 120 + y * 40, 90, 50, alpha)
-    s.fill(new Circle({ at, r: w / 2.1 }))
   })
+  try {
+    s.background(35, 35, 92)
+    s.forTiling({ n: 4, type: "square" }, (at, [w, h]) => {
+      s.drawImage({ image, at, w, h })
+    })
+  } finally {
+    image.close()
+  }
 }
 ```
+
+For animated sketches, cache static textures outside the frame loop and close them on teardown. Check for an offscreen 2D context before depending on `render`. For an ordinary browser canvas you can always draw the sketch directly.
+
+`renderShader({ w, h, shader, images, includes })` also requires offscreen WebGL. Pass GLSL containing `void main()` that assigns `gl_FragColor`. Solandra provides `u_resolution` and a sampler for each named bitmap in `images`. Optional `includes` can supply `"palette"` and `"rand"`. Shader compilation and linking errors throw with diagnostics. See the [shader examples](https://solandra.amimetic.co.uk/docs/shaders).
+
+To export a PNG, render the sketch into an HTML canvas at the desired pixel dimensions and call `canvas.toBlob(callback, "image/png")`. Preserve aspect ratio, seed and time. For a frame sequence, pass `frameIndex / fps` as time. Load external images with appropriate CORS permissions to keep the canvas exportable.
+
+## Check the result
+
+1. Type-check against the installed `solandra` package. For 1.0 use `polarity`, `chaikin` and `transformedLooped`. Older examples can have different spellings and inclusive range counts.
+2. Render a fixed seed and time. Inspect the image at the target aspect ratio. If a sketch is blank, check the backing size, drawing order, fill or stroke, margins and `s.meta.bottom`. For a responsive sketch, try both portrait and landscape.
+3. Try a second seed and time. For unexpected flicker, look for `Math.random()`, changing seeds or time-dependent branches that consume different numbers of random values. For loops, compare the first frame with the frame at one full period.
+4. Check inputs if a helper throws `RangeError`. Use finite counts, nonempty selections, positive spacings and finite non-negative weights with a positive sum. Bound random walks and recursion so a particular seed cannot hang the page.
+
+For more examples, browse the [gallery with source](https://solandra.amimetic.co.uk/main) or the [public exports](https://github.com/jamesporter/solandra/blob/main/src/lib/index.ts). When working on the Solandra gallery itself, follow the examples in [src/examples](https://github.com/jamesporter/solandra/tree/main/src/examples) and run `pnpm build:source` after editing a sketch to refresh the displayed code.
