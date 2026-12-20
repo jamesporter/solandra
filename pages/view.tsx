@@ -49,7 +49,7 @@ export default function ViewSingle() {
   return (
     <div className="flex flex-col h-dvh">
       <Head>
-        <title>{example.name} — Solandra</title>
+        <title>{`${example.name} — Solandra`}</title>
       </Head>
       <Header />
       <main className="workspace">

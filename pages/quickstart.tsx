@@ -60,16 +60,10 @@ export default function QuickStart() {
           this Next.js site locally.
         </p>
         <p>
-          Install <a href="https://www.npmjs.com/package/solandra">Solandra</a>{" "}
-          with <code>pnpm add solandra</code>, <code>npm i solandra</code> or{" "}
-          <code>yarn add solandra</code>.
-        </p>
-        <p>
-          To use the{" "}
-          <a href="https://www.npmjs.com/package/solandra-react">
-            React wrapper
-          </a>
-          , run <code>npm i solandra-react solandra react react-dom</code>.
+          Install the 1.0 release candidate with <code>npm i solandra@rc</code>{" "}
+          or the stable version with <code>npm i solandra@latest</code>. See the{" "}
+          <Link href="/docs/release-notes">migration notes</Link> for changes to
+          existing sketches.
         </p>
         <QuickStartExample />
       </main>

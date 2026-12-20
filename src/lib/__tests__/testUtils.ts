@@ -58,6 +58,11 @@ export const createMockCtx = (): {
               actualBoundingBoxRight: 40,
               fontBoundingBoxAscent: 50,
               fontBoundingBoxDescent: 60,
+              alphabeticBaseline: 0,
+              emHeightAscent: 70,
+              emHeightDescent: 80,
+              hangingBaseline: 90,
+              ideographicBaseline: -10,
             }
           }
         }

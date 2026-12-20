@@ -1,5 +1,23 @@
 # Solandra
 
+Solandra is a TypeScript library for generative art on the HTML canvas.
+
+## Try the 1.0 release candidate
+
+Install the candidate with `npm install solandra@rc`. Use `npm install solandra@latest` for the stable release. If you are upgrading from 0.24, read the [migration notes](https://solandra.amimetic.co.uk/docs/release-notes) before comparing seeded sketches.
+
+With a `<canvas width="800" height="800"></canvas>` on the page, run this TypeScript in your browser project.
+
+```ts
+import { Circle, SCanvas } from "solandra"
+
+const canvas = document.querySelector("canvas")!
+const s = new SCanvas(canvas.getContext("2d")!, canvas, 42)
+s.background(45, 30, 95)
+s.setFillColor(220, 70, 40)
+s.fill(new Circle({ at: s.meta.center, r: 0.3 }))
+```
+
 ## Principles
 
 Opinionated, agile (code is easy to change) framework for algorithmic art. See my [essays](https://www.amimetic.co.uk/art/) for research/plans that went into this!
@@ -21,19 +39,9 @@ Opinionated, agile (code is easy to change) framework for algorithmic art. See m
 
 ![Examples](/public/images/samples.png)
 
-## Get Started
+## Run the gallery locally
 
-- On CodeSandbox, quickly get started: [Simple editable sketch](https://codesandbox.io/s/simple-solandra-example-2-wy7nx?fontsize=14)
-- Clone [this project](https://github.com/jamesporter/solandra) to try out as add React powered GUI around stuff but first see it [live](https://solandra.amimetic.co.uk/).
-- On [NPM](https://www.npmjs.com/package/solandra). Install with `pnpm add solandra`, `npm i solandra` or `yarn add solandra`.
-
-Or if you want to play locally clone this repo, install dependencies with `pnpm i` and start by:
-
-```
-pnpm dev
-```
-
-Then open [http://localhost:3000](http://localhost:3000) and in your editor `sketches.ts` and try things out.
+Clone [this repository](https://github.com/jamesporter/solandra), use the Node version in `.node-version` and run `pnpm install` followed by `pnpm dev`. Open [localhost:3000](http://localhost:3000) and edit the sketches in `src/examples/`.
 
 `pnpm test` runs the unit tests, and `pnpm check:samples` re-renders every
 example and checks it still looks like the image committed in `samples/` — see
@@ -78,7 +86,7 @@ Vector and collection helpers are available individually and through `v` and `c`
 
 - [Path operations](https://solandra.amimetic.co.uk/docs/paths) explain which methods change the original path. For example, `chaikin` smooths in place and `transformedLooped` returns a new path.
 - [Iteration](https://solandra.amimetic.co.uk/docs/iteration) covers counts and endpoints. Invalid counts, empty selections and invalid weights throw `RangeError`. A request for zero samples returns an empty array.
-- [0.26 migration notes](https://solandra.amimetic.co.uk/docs/release-notes) cover the removed spellings, new range counts and geometry fixes.
+- [1.0 migration notes](https://solandra.amimetic.co.uk/docs/release-notes) cover the removed spellings, new range counts and geometry fixes.
 
 ## Use with AI
 

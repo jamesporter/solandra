@@ -1,4 +1,4 @@
-import { SCanvas, v } from "../lib"
+import { Line, SCanvas, v } from "../lib"
 
 const basicSketch = (s: SCanvas) => {
   s.background(210, 90, 80)
@@ -39,13 +39,19 @@ const positions = (s: SCanvas) => {
 const measure = (s: SCanvas) => {
   s.background(220, 30, 90)
 
+  const label = "Hi there!"
+  const style = { size: 0.15, font: "sans-serif", align: "left" } as const
+  const { width } = s.measureText(style, label)
+  const [x, y] = s.meta.center
+
   s.setFillColor(310, 80, 30)
-
-  const m = s.measureText({ size: 0.2, font: "sans" }, "Hi there!")
-
+  const left = x - width / 2
+  s.fillText({ ...style, at: [left, y - 0.06] }, label)
+  s.setStrokeColor(310, 80, 30)
+  s.draw(new Line([left, y + 0.05], [left + width, y + 0.05]))
   s.fillText(
-    { at: s.meta.center, size: 0.1, font: "sans" },
-    `w: ${m.width.toFixed(2)} bba: ${m.fontBoundingBoxAscent}`
+    { ...style, at: [left, y + 0.12], size: 0.05 },
+    `Width ${width.toFixed(2)}`
   )
 }
 
