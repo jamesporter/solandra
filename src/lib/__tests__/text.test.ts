@@ -101,6 +101,33 @@ describe("measuring text", () => {
     return history
   }
 
+  it("scales every baseline and em height back to sketch units", () => {
+    const { ctx } = createMockCtx()
+    const metrics = new SCanvas(ctx, size).measureText({ size: 0.2 }, "Hello")
+    expect(metrics).toMatchObject({
+      width: 1,
+      alphabeticBaseline: 0,
+      emHeightAscent: 0.7,
+      emHeightDescent: 0.8,
+      hangingBaseline: 0.9,
+      ideographicBaseline: -0.1,
+    })
+  })
+
+  it("restores alignment and transform if measuring fails", () => {
+    const { ctx, s } = realCanvas()
+    ctx.textAlign = "right"
+    const before = ctx.getTransform()
+    ctx.measureText = () => {
+      throw new Error("measurement failed")
+    }
+    expect(() => s.measureText({ size: 0.2 }, "Hello")).toThrow(
+      "measurement failed"
+    )
+    expect(ctx.textAlign).toBe("right")
+    expect(ctx.getTransform()).toEqual(before)
+  })
+
   it("measures small text with the transform reset", () => {
     const history = measureWith(0.2)
 
@@ -125,7 +152,7 @@ describe("measuring text", () => {
   it("measures a big font directly, without the scaling dance", () => {
     const history = measureWith(20)
 
-    expect(history).not.toContain("save()")
+    expect(history).not.toContain("setTransform(1, 0, 0, 1, 0, 0)")
     expect(history.some((h) => h.includes("20px"))).toBe(true)
   })
 

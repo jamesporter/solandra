@@ -127,7 +127,11 @@ export function DocPageLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <Head>
-        <title>{links[index]?.name} — Solandra docs</title>
+        <title>
+          {links[index]
+            ? `${links[index].name} — Solandra docs`
+            : "Solandra docs"}
+        </title>
       </Head>
       <Header />
       <div className="wrap docs-layout">

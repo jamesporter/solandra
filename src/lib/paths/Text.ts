@@ -81,34 +81,39 @@ export class Text {
 
   measure(ctx: CanvasRenderingContext2D): TextMetrics {
     const { size, align = "center" } = this.config
-    ctx.textAlign = align
-
-    if (size >= 1) {
-      ctx.font = configToFontSpecString(this.config)
-      return ctx.measureText(this.text)
-    }
-
-    // Measure at 100x size to avoid Safari errors with small fonts, then
-    // scale the metrics back down. Reset the transform during measurement
-    // to avoid oversized fonts overflowing Pango in node-canvas.
-    // Text metrics use user-space units, so resetting preserves the result.
     ctx.save()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.font = configToFontSpecString({ ...this.config, size: size * 100 })
+    try {
+      ctx.textAlign = align
+      if (size >= 1) {
+        ctx.font = configToFontSpecString(this.config)
+        return ctx.measureText(this.text)
+      }
 
-    const m = ctx.measureText(this.text)
-    const metrics = {
-      actualBoundingBoxAscent: m.actualBoundingBoxAscent / 100,
-      actualBoundingBoxDescent: m.actualBoundingBoxDescent / 100,
-      actualBoundingBoxLeft: m.actualBoundingBoxLeft / 100,
-      actualBoundingBoxRight: m.actualBoundingBoxRight / 100,
-      fontBoundingBoxAscent: m.fontBoundingBoxAscent / 100,
-      fontBoundingBoxDescent: m.fontBoundingBoxDescent / 100,
-      width: m.width / 100,
-      // TODO: Verify that the returned object covers all TextMetrics fields.
-    } as TextMetrics
-
-    ctx.restore()
-    return metrics
+      // Measure at 100x to avoid Safari rounding small fonts. Reset the
+      // transform so large canvases don't overflow Pango in node-canvas.
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.font = configToFontSpecString({ ...this.config, size: size * 100 })
+      const m = ctx.measureText(this.text)
+      // Some canvas implementations omit optional metrics. Preserve missing
+      // values instead of turning them into NaN.
+      const scale = (value: number) =>
+        value === undefined ? value : value / 100
+      return {
+        actualBoundingBoxAscent: scale(m.actualBoundingBoxAscent),
+        actualBoundingBoxDescent: scale(m.actualBoundingBoxDescent),
+        actualBoundingBoxLeft: scale(m.actualBoundingBoxLeft),
+        actualBoundingBoxRight: scale(m.actualBoundingBoxRight),
+        alphabeticBaseline: scale(m.alphabeticBaseline),
+        emHeightAscent: scale(m.emHeightAscent),
+        emHeightDescent: scale(m.emHeightDescent),
+        fontBoundingBoxAscent: scale(m.fontBoundingBoxAscent),
+        fontBoundingBoxDescent: scale(m.fontBoundingBoxDescent),
+        hangingBaseline: scale(m.hangingBaseline),
+        ideographicBaseline: scale(m.ideographicBaseline),
+        width: scale(m.width),
+      }
+    } finally {
+      ctx.restore()
+    }
   }
 }

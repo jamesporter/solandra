@@ -2,9 +2,15 @@ import { DocPageLayout } from "../../src/components/DocPageLayout"
 
 # Release Notes
 
-## 0.26.0
+## 1.0.0-rc.1
 
-### Updating sketches
+Try the 1.0 release candidate with `npm install solandra@rc`. To return to the stable release, use `npm install solandra@latest`.
+
+The candidate includes the public API prepared in 0.26.0. It also preserves the canvas state when measuring text and returns the baseline and em height metrics supplied by the browser for small fonts.
+
+### Updating sketches from 0.24.0
+
+Compare a saved image with the same seed, time and canvas size after updating. Pin the previous version for sketches that need to reproduce a particular image exactly.
 
 - Replace `polarlity` with `polarity` in curve options. Rename `SimplePath.chaiken` to `chaikin` and `SimplePath.transformLooped` to `transformedLooped`. The old names have been removed. `transformLoopedPoints` still modifies the original path.
 - `range` now counts values, like `pointsAlong`. For example, `range({ n: 3 })` visits 0, 0.5 and 1. To preserve the spacing of an existing inclusive range, increase `n` by one. Leave exclusive ranges unchanged.
@@ -12,6 +18,7 @@ import { DocPageLayout } from "../../src/components/DocPageLayout"
 - Use `rng.next()` for a raw unsigned 32-bit value. `rng.integer(0)` now throws `RangeError`.
 - Expect `RangeError` for invalid counts, non-positive canvas sizes, empty selections, invalid subdivision indices and invalid weights. Use finite non-negative weights with a positive sum.
 - `Path.reversed` now reverses the order and direction of the edges. Adjacent edges in `Path.transformed` share one transformed vertex, so random transforms may consume fewer random numbers. Open paths include their last vertex in the centroid, which can move the centre of rotation or scaling. `SimplePath.subdivide` now starts the second piece at the requested vertex.
+- Use a finite positive `delta` for hatching and a Poisson mean from 0 to 1,000,000. Means above 700 now use several smaller samples. Omitting `k` in `poissonDiskPoints` selects 30 attempts.
 
 ### Public exports
 

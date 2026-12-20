@@ -4,7 +4,7 @@ For over 100 examples with source code, many tutorials and no-install starter pr
 
 ## Install
 
-On NPM. Install with `npm i solandra` or `yarn add solandra`. There is a React wrapper for those using the most popular front end framework, install from NPM with `npm i solandra-react solandra react react-dom` or `yarn add solandra-react solandra react react-dom`.
+Use `npm i solandra@rc` for the 1.0 release candidate used here or `npm i solandra@latest` for the stable release.
 
 ## Basics
 

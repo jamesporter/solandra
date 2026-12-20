@@ -24,10 +24,13 @@ const featured: [SketchKind, string][] = [
 ]
 
 function Install() {
+  const command = metadata.version.includes("-rc.")
+    ? "npm i solandra@rc"
+    : "npm i solandra"
   const [status, setStatus] = useState("")
   async function copy() {
     try {
-      await navigator.clipboard.writeText("npm i solandra")
+      await navigator.clipboard.writeText(command)
       setStatus("Copied")
     } catch {
       setStatus("Select the command to copy it")
@@ -37,7 +40,7 @@ function Install() {
   return (
     <div className={styles.install}>
       <span aria-hidden="true">$</span>
-      <code>npm i solandra</code>
+      <code>{command}</code>
       <button
         onClick={copy}
         aria-label="Copy install command"
