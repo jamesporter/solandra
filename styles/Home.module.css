@@ -262,9 +262,12 @@
     flex-direction: column;
     align-items: stretch;
   }
+  .layout {
+    padding-top: 18px;
+  }
   .intro {
     text-align: center;
-    padding-bottom: 18px;
+    padding-bottom: 12px;
   }
   .intro h1 {
     font-size: min(19vw, 104px);
@@ -279,7 +282,10 @@
     justify-content: center;
   }
   .actions {
-    margin-bottom: 10px;
+    margin-block: 18px 6px;
+  }
+  .editors {
+    margin-bottom: 12px;
   }
   .showcase {
     width: min(100%, 520px);
