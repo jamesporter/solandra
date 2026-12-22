@@ -6,10 +6,14 @@ import {
   Squares2X2Icon,
   XMarkIcon,
 } from "@heroicons/react/24/outline"
-import { starter } from "./starter"
 import styles from "./Editor.module.css"
 
-export type Example = typeof starter
+export type Example = {
+  name: string
+  code: string
+  category: string
+  index: number
+}
 
 export default function Examples({
   examples,
@@ -24,7 +28,7 @@ export default function Examples({
   const [search, setSearch] = useState("")
   const [open, setOpen] = useState(false)
   const groups = new Map<string, Example[]>()
-  for (const item of open ? [starter, ...examples] : []) {
+  for (const item of open ? examples : []) {
     if (
       !`${item.category} ${item.name}`
         .toLowerCase()

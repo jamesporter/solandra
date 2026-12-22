@@ -1,0 +1,50 @@
+import { DocPageLayout } from "../../src/components/DocPageLayout"
+
+# Sketching in Python
+
+Open the [Python editor](/python-editor) and choose **Examples** to try one of 40 sketches. Pyodide loads Python in your browser the first time you open the editor. Your edits stay in memory. Use **Copy code** before leaving or reloading.
+
+## Draw a sketch
+
+Replace the code with this example. Change the number of circles or the hue, then choose **Animate** to see the colours shift.
+
+```python
+p.background(230, 30, 12)
+
+for i, at in enumerate(p.around_circle(12, r=0.29)):
+    p.set_fill_color(25 * i + p.t * 40, 85, 65, 0.8)
+    p.fill(Circle(at, r=0.1))
+```
+
+The editor supplies a drawing context named `p` (also available as `s`). Type `p.` to see methods and their arguments, or press Ctrl+Space to request suggestions. **Auto-run** waits for a pause in typing. You can also run the code with Ctrl+Enter or ⌘+Enter.
+
+## Coordinates, shapes and colour
+
+- The top left is `(0, 0)`. The width is always 1. The height is `p.height` and the centre is `p.center`. Use radians for angles.
+- Use `p.fill(shape)` to fill a shape or `p.draw(shape)` to trace its outline. Set `p.line_width` in canvas units.
+- `p.background`, `p.set_stroke_color` and `p.set_fill_color` take hue in degrees, saturation and lightness in percent, and optional opacity from 0 to 1.
+- The Python wrapper provides `Circle`, `Line`, `Rect`, `RoundedRect`, `Square`, `Ellipse`, `RegularPolygon`, `Star`, `Arc`, `HollowArc`, `Hatching`, `Spiral` and `SimplePath`. These are in scope automatically. You can also import them from `solandra` inside the editor.
+
+## Tiles and randomness
+
+`p.tiles` returns the top left, size, centre and index for each tile. Press **Seed** to change the pattern when using Solandra's random helpers.
+
+```python
+p.background(52, 65, 94)
+for corner, (w, h), center, i in p.tiles(8, margin=0.05):
+    hue = p.choice([12, 47, 185, 211])
+    p.set_fill_color(hue, 80, 50)
+    p.fill(Star(center, min(w, h) * 0.45, p.randint(4, 8)))
+```
+
+For continuous variation, try `perlin2(x, y)`, `fbm2(x, y)`, `curl2(x, y)` or `worley2(x, y)`. See **Randomness and Noise** in the examples menu.
+
+## How sketches run
+
+The wrapper calls the JavaScript Solandra library. Its Python methods use snake case. You can reach the underlying JavaScript drawing context through `p.raw`.
+
+Each frame starts with fresh sketch variables. Use `p.t` for elapsed time in seconds and the same seed for consistent random choices across frames. The interpreter and imported modules stay in memory until you leave the editor or reload. Sketches can use the bundled standard library, including `math`. The sandbox blocks network requests and stops a frame after three seconds. A stopped interpreter restarts on the next run.
+
+export default function Page({ children }) {
+  return <DocPageLayout>{children}</DocPageLayout>
+}

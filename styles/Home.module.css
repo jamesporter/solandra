@@ -68,6 +68,29 @@
   gap: 12px;
   margin: 36px 0 22px;
 }
+.editors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.editors a {
+  min-height: 36px;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-weight: 580;
+  color: var(--accent);
+}
+.editors a:hover {
+  text-decoration: underline;
+}
+.editors svg {
+  width: 14px;
+}
 .managers {
   display: inline-flex;
   padding: 3px;
@@ -239,9 +262,12 @@
     flex-direction: column;
     align-items: stretch;
   }
+  .layout {
+    padding-top: 18px;
+  }
   .intro {
     text-align: center;
-    padding-bottom: 18px;
+    padding-bottom: 12px;
   }
   .intro h1 {
     font-size: min(19vw, 104px);
@@ -251,11 +277,15 @@
     font-size: clamp(18px, 4.6vw, 22px);
   }
   .actions,
+  .editors,
   .install {
     justify-content: center;
   }
   .actions {
-    margin-bottom: 10px;
+    margin-block: 18px 6px;
+  }
+  .editors {
+    margin-bottom: 12px;
   }
   .showcase {
     width: min(100%, 520px);

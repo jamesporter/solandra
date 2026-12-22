@@ -631,3 +631,21 @@
     padding: 0 3px;
   }
 }
+
+.filename .python {
+  background: #8dc9fa;
+  width: 19px;
+}
+.loading {
+  position: absolute;
+  z-index: 1;
+  background: #20232b;
+  padding: 10px 16px;
+  border-radius: 8px;
+}
+.artboard:has(.loading) canvas {
+  visibility: hidden;
+}
+.error {
+  white-space: pre-wrap;
+}
