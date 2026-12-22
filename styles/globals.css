@@ -264,6 +264,26 @@ button:disabled {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 32px 22px;
 }
+.preview {
+  position: relative;
+}
+.preview .edit-preview {
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  min-height: 36px;
+  min-width: 36px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--muted);
+}
+.preview .edit-preview:hover {
+  color: var(--accent);
+}
 .preview div {
   border-radius: 10px;
   overflow: hidden;
@@ -274,6 +294,7 @@ button:disabled {
   transition: transform 0.4s;
 }
 .preview h3 {
+  padding-right: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -284,13 +305,12 @@ button:disabled {
 }
 .preview svg {
   width: 17px;
-  color: var(--muted);
 }
-.preview:hover h3 {
+.preview a:hover h3 {
   color: var(--accent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .preview:hover canvas {
+  .preview a:hover canvas {
     transform: scale(1.045);
   }
 }
@@ -302,6 +322,12 @@ button:disabled {
   .preview h3 {
     font-size: 14px;
     margin-top: 10px;
+  }
+}
+
+@media (max-width: 639px) {
+  .preview h3 {
+    padding-right: 30px;
   }
 }
 

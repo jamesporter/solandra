@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from "node:module"
 import { fileURLToPath } from "url"
 import { dirname } from "path"
 import createMDX from "@next/mdx"
@@ -1023,6 +1024,29 @@ const nextConfig = {
       ...config.resolve.extensionAlias,
       ".js": [".ts", ".tsx", ".js"],
     }
+    // Only the lazy editor chunk needs JavaScript bodies. Keep the original
+    // TypeScript source intact for the gallery and omit the compiler at runtime.
+    config.module.rules.push({
+      test: /source\.json$/,
+      resourceQuery: /^\?javascript$/,
+      type: "json",
+      parser: {
+        parse(source) {
+          const files = JSON.parse(source)
+          for (const examples of Object.values(files)) {
+            for (const [name, code] of Object.entries(examples)) {
+              const js = stripTypeScriptTypes(code).trim()
+              examples[name] = js
+                .slice(js.indexOf("{") + 1, -1)
+                .replace(/^  /gm, "")
+                .replace(/ +$/gm, "")
+                .trim()
+            }
+          }
+          return files
+        },
+      },
+    })
     return config
   },
 }

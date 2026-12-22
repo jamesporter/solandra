@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from "@heroicons/react/24/outline"
+import { PencilSquareIcon } from "@heroicons/react/24/outline"
 import React, { useRef, useLayoutEffect } from "react"
 import { Sketch } from "../lib/types/sol"
 import SCanvas from "../lib/sCanvas"
@@ -44,18 +44,23 @@ export default function Preview({
   }, [size, sketch])
 
   return (
-    <Link
-      className="preview"
-      href={`/view?sketch=${id}&category=${category}`}
-      aria-label={name}
-    >
-      <div>
-        <canvas width={size} height={size} ref={canvasRef} />
-      </div>
-      <h3>
-        {name}
-        <ArrowUpRightIcon />
-      </h3>
-    </Link>
+    <article className="preview">
+      <Link href={`/view?sketch=${id}&category=${category}`} aria-label={name}>
+        <div>
+          <canvas width={size} height={size} ref={canvasRef} />
+        </div>
+        <h3>{name}</h3>
+      </Link>
+      <Link
+        className="edit-preview"
+        prefetch={false}
+        aria-label={`Edit ${name}`}
+        title={`Edit ${name}`}
+        href={{ pathname: "/editor", query: { sketch: id, category } }}
+      >
+        <PencilSquareIcon />
+        <span className="max-sm:hidden">Edit</span>
+      </Link>
+    </article>
   )
 }
