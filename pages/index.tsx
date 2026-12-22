@@ -136,6 +136,15 @@ export default function Home() {
                   Explore examples
                 </Link>
               </div>
+              <div className={styles.editors}>
+                Live editors
+                <Link href="/editor" prefetch={false}>
+                  JavaScript <ArrowUpRightIcon />
+                </Link>
+                <Link href="/python-editor" prefetch={false}>
+                  Python <ArrowUpRightIcon />
+                </Link>
+              </div>
               <Install />
             </div>
             <Showcase />

@@ -1,10 +1,12 @@
 // A blob worker created on the main page would inherit access to site data.
 // Instead create it in an opaque origin with a deny-by-default CSP. Only this
 // fixed bootstrap runs in the iframe. Sketch text never goes into HTML.
-function bootstrap() {
+export type AssetLoader = () => Promise<Record<string, Blob>>
+
+function bootstrap(python: boolean) {
   const nonce = crypto.getRandomValues(new Uint32Array(4)).join("-")
   return `<!doctype html>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'${python ? " blob: 'wasm-unsafe-eval'" : ""}; worker-src blob:; base-uri 'none'; form-action 'none'">
 <script nonce="${nonce}">
 window.onmessage = ({ source, data, ports }) => {
   if (source !== parent) return
@@ -15,7 +17,7 @@ window.onmessage = ({ source, data, ports }) => {
   URL.revokeObjectURL(url)
   worker.onerror = event => {
     event.preventDefault()
-    control.postMessage({ message: event.message, line: event.lineno })
+    control.postMessage({ message: event.message || "Unable to start the sketch worker.", line: event.lineno })
   }
   worker.postMessage(data.settings, [frames])
   control.onmessage = () => worker.terminate()
@@ -24,101 +26,176 @@ window.onmessage = ({ source, data, ports }) => {
 </script>`
 }
 
-export function renderSketch({
-  canvas,
-  runtime,
-  code,
-  seed,
-  time,
-  playing,
-  onStatus,
-}: {
+type Sketch = {
   canvas: HTMLCanvasElement
-  runtime: string
   code: string
   seed: number
   time: { current: number }
   playing: boolean
-  onStatus: (error: string | null) => void
-}) {
-  const frame = document.createElement("iframe")
-  frame.hidden = true
-  frame.sandbox.add("allow-scripts")
-  frame.referrerPolicy = "no-referrer"
-  frame.srcdoc = bootstrap()
-  const control = new MessageChannel()
-  const frames = new MessageChannel()
+  onStatus: (status: string | null, error?: string) => void
+}
+
+// JavaScript runs in a fresh worker each time. Python keeps the interpreter
+// warm until the editor unmounts or a frame must be interrupted.
+export function createRenderer(runtime: string, loadAssets?: AssetLoader) {
+  let session: ReturnType<typeof open> | undefined
+  let active: Sketch | undefined
+  let rendering: Sketch | undefined
   let timer: number
   let raf: number
-  let stopped = false
+  let previous: number | undefined
 
-  function stop() {
-    stopped = true
+  function dispose() {
     clearTimeout(timer)
     cancelAnimationFrame(raf)
-    control.port1.postMessage("stop")
-    control.port1.close()
-    frames.port1.close()
-    frame.remove()
-  }
-  function fail(message: string) {
-    if (stopped) return
-    stop()
-    onStatus(message)
-  }
-  function deadline() {
-    return window.setTimeout(
-      () => fail("Sketch stopped after 3 seconds. Check for an infinite loop."),
-      3000
-    )
-  }
-  timer = deadline()
-  control.port1.onmessage = ({ data }) => {
-    const line = data.line - (runtime.split("\n").length - 1)
-    const message = String(data.message).slice(0, 500)
-    fail(line > 0 ? `Line ${line} · ${message}` : message)
-  }
-  const w = canvas.width
-  const h = canvas.height
-  frame.onload = () => {
-    if (stopped) return
-    frame.contentWindow!.postMessage(
-      { script: runtime + code + "\n} })", settings: { w, h, seed } },
-      "*",
-      [control.port2, frames.port2]
-    )
-    frames.port1.postMessage(time.current)
+    session?.close()
+    session = undefined
+    rendering = undefined
+    active = undefined
   }
 
-  let previous: number | undefined
-  frames.port1.onmessage = ({ data }) => {
-    if (stopped) return
+  function fail(message: string) {
+    active?.onStatus(null, message)
+    dispose()
+  }
+
+  function requestFrame() {
+    if (!session || !active || rendering) return
+    const { code, seed, canvas, time } = active
+    rendering = active
+    timer = window.setTimeout(() => {
+      if (active && active !== rendering) {
+        const latest = active
+        dispose()
+        run(latest)
+      } else {
+        fail("Sketch stopped after 3 seconds. Check for an infinite loop.")
+      }
+    }, 3000)
+    session.port.postMessage(
+      loadAssets
+        ? { code, seed, w: canvas.width, h: canvas.height, time: time.current }
+        : time.current
+    )
+  }
+
+  function receive(data: unknown) {
+    if (!session) return
     clearTimeout(timer)
+    if (loadAssets && !session.ready && data === "ready") {
+      session.ready = true
+      active?.onStatus("Rendering…")
+      requestFrame()
+      return
+    }
+    // A new run can supersede a frame while Python is still rendering.
+    const stale = rendering && rendering !== active
+    rendering = undefined
+    if (stale) {
+      if (data instanceof ImageBitmap) data.close()
+      requestFrame()
+      return
+    }
+    if (typeof data === "string" && loadAssets) {
+      if (!session.ready) fail(data.slice(0, 1000))
+      else active?.onStatus(null, data.slice(0, 1000))
+      return
+    }
+    if (!active) return
+    const { canvas, time, playing, onStatus } = active
     if (
       !(data instanceof ImageBitmap) ||
-      data.width !== w ||
-      data.height !== h
+      data.width !== canvas.width ||
+      data.height !== canvas.height
     ) {
       fail("Invalid sketch output.")
       return
     }
     const ctx = canvas.getContext("2d")!
-    ctx.clearRect(0, 0, w, h)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(data, 0, 0)
     data.close()
     if (previous === undefined) {
       onStatus(null)
       previous = performance.now()
     }
-    if (!playing) return stop()
-    // Backpressure: request only one frame at a time, even for slow sketches.
+    if (!playing) {
+      if (!loadAssets) dispose()
+      return
+    }
     raf = requestAnimationFrame((now) => {
-      timer = deadline()
       time.current += Math.min(0.1, Math.max(0, now - previous!) / 1000)
       previous = now
-      frames.port1.postMessage(time.current)
+      requestFrame()
     })
   }
-  document.body.append(frame)
-  return stop
+
+  function open({ canvas, seed, code }: Sketch) {
+    const frame = document.createElement("iframe")
+    frame.hidden = true
+    frame.sandbox.add("allow-scripts")
+    frame.referrerPolicy = "no-referrer"
+    frame.srcdoc = bootstrap(!!loadAssets)
+    const control = new MessageChannel()
+    const frames = new MessageChannel()
+    const port = frames.port1
+    control.port1.onmessage = ({ data }) => {
+      if (session?.port !== port) return
+      const line = loadAssets ? 0 : data.line - (runtime.split("\n").length - 1)
+      const message = String(data.message).slice(0, 500)
+      fail(line > 0 ? `Line ${line} · ${message}` : message)
+    }
+    port.onmessage = ({ data }) => {
+      if (session?.port === port) receive(data)
+    }
+    frame.onload = async () => {
+      try {
+        const assets = await loadAssets?.()
+        if (session?.port !== port) return
+        frame.contentWindow!.postMessage(
+          {
+            script: assets ? runtime : runtime + code + "\n} })",
+            settings: assets
+              ? { assets }
+              : { w: canvas.width, h: canvas.height, seed },
+          },
+          "*",
+          [control.port2, frames.port2]
+        )
+      } catch (error) {
+        if (session?.port === port) fail(String(error))
+      }
+    }
+    document.body.append(frame)
+    if (loadAssets) {
+      timer = window.setTimeout(
+        () => fail("Python took too long to start. Run again to retry."),
+        30000
+      )
+    }
+    return {
+      port,
+      ready: !loadAssets,
+      close() {
+        control.port1.postMessage("stop")
+        control.port1.close()
+        port.close()
+        frame.remove()
+      },
+    }
+  }
+
+  function run(sketch: Sketch) {
+    active = sketch
+    previous = undefined
+    session ??= open(sketch)
+    sketch.onStatus(session.ready ? "Rendering…" : "Starting Python…")
+    if (session.ready) requestFrame()
+    return () => {
+      cancelAnimationFrame(raf)
+      active = undefined
+      if (!loadAssets) dispose()
+    }
+  }
+  return { run, dispose }
 }

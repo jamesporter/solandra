@@ -1024,6 +1024,15 @@ const nextConfig = {
       ...config.resolve.extensionAlias,
       ".js": [".ts", ".tsx", ".js"],
     }
+    // Emit the installed Pyodide distribution as hashed static files. Only
+    // the Python editor requests these, even when the site is exported.
+    config.resolve.alias["pyodide-assets"] = dirname(
+      fileURLToPath(import.meta.resolve("pyodide"))
+    )
+    config.module.rules.push({
+      resourceQuery: /^\?pyodide-asset$/,
+      type: "asset/resource",
+    })
     // Only the lazy editor chunk needs JavaScript bodies. Keep the original
     // TypeScript source intact for the gallery and omit the compiler at runtime.
     config.module.rules.push({

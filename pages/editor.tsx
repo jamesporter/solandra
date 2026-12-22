@@ -6,7 +6,7 @@ import type { InferGetStaticPropsType } from "next"
 import sketches, { sketchKinds } from "../src/examples/sketches"
 import * as solandra from "../src/lib"
 
-const Editor = dynamic(() => import("../src/editor/Editor"), { ssr: false })
+const Editor = dynamic(() => import("../src/editor/javascript"), { ssr: false })
 
 // Only the bundled library and the site's own examples go into the static export.
 // No compiler, user input or execution service is needed at request time.

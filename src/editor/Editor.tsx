@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import {
   ArrowDownTrayIcon,
@@ -15,9 +15,9 @@ import { PlayIcon, PauseIcon } from "@heroicons/react/20/solid"
 import { Logo } from "../components/Logo"
 import { useIsApple } from "../components/CommandMenu"
 import { aspectRatioChoices } from "../config"
-import { renderSketch } from "./sandbox"
-import files from "../data/source.json?javascript"
-import { starter } from "./starter"
+import { createRenderer } from "./sandbox"
+import type { Extension } from "@codemirror/state"
+import type { AssetLoader } from "./sandbox"
 import Code from "./Code"
 import Examples, { type Example } from "./Examples"
 import styles from "./Editor.module.css"
@@ -25,28 +25,22 @@ import styles from "./Editor.module.css"
 const layouts = ["Code only", "Split view", "Sketch only"] as const
 type Layout = (typeof layouts)[number] | "Collapsed"
 
-type Entry = Omit<Example, "code"> & { file: string }
-function withCode(entry: Entry) {
-  return { ...entry, code: files[entry.file][entry.name] }
-}
-
 export default function Editor({
   runtime,
-  names,
+  syntax,
+  language,
   examples,
-  initial: requested,
+  initial = examples[0],
+  loadAssets,
 }: {
   runtime: string
-  names: string[]
-  examples: Entry[]
-  initial?: Entry
+  language: "JavaScript" | "Python"
+  syntax: Extension
+  examples: Example[]
+  initial?: Example
+  loadAssets?: AssetLoader
 }) {
-  const items = useMemo(() => examples.map(withCode), [examples])
-  const initial =
-    items.find(
-      (item) =>
-        item.category === requested?.category && item.index === requested.index
-    ) ?? starter
+  const python = language === "Python"
   const apple = useIsApple()
   const [layout, setLayout] = useState<Layout>("Split view")
   const [split, setSplit] = useState(46)
@@ -103,22 +97,28 @@ export default function Editor({
     return () => clearTimeout(timer)
   }, [auto, pending, draft, run])
 
+  const renderer = useRef<ReturnType<typeof createRenderer> | null>(null)
   useEffect(() => {
-    setStatus("Rendering…")
-    setError("")
-    return renderSketch({
-      canvas: canvas.current!,
-      runtime,
-      code: execution.code,
-      seed,
-      time,
-      playing: playing && sketchVisible,
-      onStatus: (message) => {
-        setError(message ?? "")
-        setStatus(null)
-      },
-    })
-  }, [execution, seed, ratio, playing, sketchVisible, runtime])
+    const instance = createRenderer(runtime, loadAssets)
+    renderer.current = instance
+    return instance.dispose
+  }, [runtime, loadAssets])
+
+  useEffect(
+    () =>
+      renderer.current!.run({
+        canvas: canvas.current!,
+        code: execution.code,
+        seed,
+        time,
+        playing: playing && sketchVisible,
+        onStatus(status, message) {
+          setError(message ?? "")
+          setStatus(status)
+        },
+      }),
+    [execution, seed, ratio, playing, sketchVisible, runtime, loadAssets]
+  )
 
   async function copy() {
     try {
@@ -148,8 +148,8 @@ export default function Editor({
           <Logo />
           <span>Solandra</span>
         </Link>
-        <h1>Editor</h1>
-        <Examples examples={items} selected={example} choose={load} />
+        <h1>{python ? "Python" : "Editor"}</h1>
+        <Examples examples={examples} selected={example} choose={load} />
         <div className={styles.layouts} role="group" aria-label="Layout">
           {layouts.map((mode, i) => (
             <button
@@ -185,7 +185,7 @@ export default function Editor({
           ))}
         </div>
         <a
-          href="/docs/introduction"
+          href={python ? "/docs/python" : "/docs/introduction"}
           target="_blank"
           rel="noopener noreferrer"
           className={styles.docs}
@@ -227,7 +227,15 @@ export default function Editor({
         >
           <div className={styles.toolbar}>
             <h2 className={styles.filename}>
-              <span>JS</span>sketch.js
+              {python ? (
+                <>
+                  <span className={styles.python}>Py</span>sketch.py
+                </>
+              ) : (
+                <>
+                  <span>JS</span>sketch.js
+                </>
+              )}
             </h2>
             <div className={styles.spacer} />
             {copyLabel !== "Copy code" && (
@@ -261,7 +269,8 @@ export default function Editor({
           <Code
             key={revision}
             initial={example.code}
-            names={names}
+            syntax={syntax}
+            language={language}
             onChange={change}
             onCursor={setCursor}
             run={run}
@@ -278,7 +287,7 @@ export default function Editor({
             </span>
             <div className={styles.spacer} />
             <span>{cursor}</span>
-            <span className={styles.language}>JavaScript</span>
+            <span className={styles.language}>{language}</span>
           </div>
         </section>
         {layout === "Split view" && (
@@ -342,6 +351,11 @@ export default function Editor({
             </button>
           </div>
           <div className={styles.artboard}>
+            {status === "Starting Python…" && (
+              <div className={styles.loading} role="status">
+                Starting Python…
+              </div>
+            )}
             <canvas
               ref={canvas}
               aria-label={example.name}

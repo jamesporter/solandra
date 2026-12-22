@@ -45,7 +45,9 @@ Clone [this repository](https://github.com/jamesporter/solandra), use the Node v
 
 To experiment in the browser, open the [sketch editor](http://localhost:3000/editor) or select **Edit** on a gallery example. Write the body of a JavaScript sketch using `p` or `s` for the drawing context. Solandra exports such as `Circle` and `SimplePath` are already in scope. Type `p.` for completions, or press Ctrl+Space. Ctrl+Enter or ⌘+Enter runs the sketch manually.
 
-The editor keeps changes in memory. Copy your code before leaving or reloading. Sketches run in an isolated worker with network access blocked and a three-second limit per frame. Rendering requires a browser with worker support for `OffscreenCanvas`.
+For Python, open the [Python editor](http://localhost:3000/python-editor) or read the [Python guide](pages/docs/python.mdx). It loads the bundled Pyodide runtime on demand. The [wrapper](src/editor/python/solandra.py) calls the same JavaScript drawing library. Each cell in [examples.py](src/editor/python/examples.py) is a separate sketch, with its category and name on the `# %%` line.
+
+Both editors keep changes in memory. Copy your code before leaving or reloading. Sketches run in an isolated worker with network access blocked and a three-second limit per frame. Rendering requires a browser with worker support for `OffscreenCanvas`.
 
 `pnpm test` runs the unit tests, and `pnpm check:samples` re-renders every
 example and checks it still looks like the image committed in `samples/` — see

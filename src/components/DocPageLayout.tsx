@@ -61,6 +61,10 @@ const links = [
     name: "Shaders & Images",
   },
   {
+    href: "/docs/python",
+    name: "Python",
+  },
+  {
     href: "/docs/release-notes",
     name: "Release Notes",
   },

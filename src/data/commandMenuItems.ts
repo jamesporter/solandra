@@ -45,6 +45,13 @@ const pages: CommandMenuItem[] = [
     keywords: "javascript live edit run code playground",
   },
   {
+    name: "Python Sketch Editor",
+    href: "/python-editor",
+    kind: "page",
+    section: "Site",
+    keywords: "pyodide live edit run code playground",
+  },
+  {
     name: "API Samples",
     href: "/api-samples",
     kind: "page",
@@ -138,6 +145,13 @@ const pages: CommandMenuItem[] = [
 ]
 
 const docs: CommandMenuItem[] = [
+  {
+    name: "Sketching in Python",
+    href: "/docs/python",
+    kind: "docs",
+    section: "Docs",
+    keywords: "pyodide wrapper",
+  },
   {
     name: "Introduction",
     href: "/docs/introduction",
