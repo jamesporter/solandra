@@ -43,6 +43,10 @@ Opinionated, agile (code is easy to change) framework for algorithmic art. See m
 
 Clone [this repository](https://github.com/jamesporter/solandra), use the Node version in `.node-version` and run `pnpm install` followed by `pnpm dev`. Open [localhost:3000](http://localhost:3000) and edit the sketches in `src/examples/`.
 
+To experiment in the browser, open the [sketch editor](http://localhost:3000/editor) or select **Edit** on a gallery example. Write the body of a JavaScript sketch using `p` or `s` for the drawing context. Solandra exports such as `Circle` and `SimplePath` are already in scope. Type `p.` for completions, or press Ctrl+Space. Ctrl+Enter or ⌘+Enter runs the sketch manually.
+
+The editor keeps changes in memory. Copy your code before leaving or reloading. Sketches run in an isolated worker with network access blocked and a three-second limit per frame. Rendering requires a browser with worker support for `OffscreenCanvas`.
+
 `pnpm test` runs the unit tests, and `pnpm check:samples` re-renders every
 example and checks it still looks like the image committed in `samples/` — see
 [scripts/README.md](./scripts/README.md) if that one fails on you.

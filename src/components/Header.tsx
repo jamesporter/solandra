@@ -33,6 +33,9 @@ export default function Header() {
           >
             Examples
           </Link>
+          <Link href="/editor" prefetch={false}>
+            Editor
+          </Link>
           <Link
             href="/docs/introduction"
             aria-current={pathname.startsWith("/docs/") ? "page" : undefined}

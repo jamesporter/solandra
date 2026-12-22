@@ -8,6 +8,7 @@ import {
   CodeBracketIcon,
   PlayIcon,
   PauseIcon,
+  PencilSquareIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline"
 import Header from "../src/components/Header"
@@ -76,6 +77,14 @@ export default function ViewSingle() {
             <CodeBracketIcon />
             Source Code
           </button>
+          <Link
+            className="btn"
+            prefetch={false}
+            href={{ pathname: "/editor", query: { sketch: index, category } }}
+          >
+            <PencilSquareIcon />
+            Edit
+          </Link>
           <Link
             className="btn primary"
             href={`/export?sketch=${index}&category=${category}`}

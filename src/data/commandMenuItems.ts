@@ -38,6 +38,13 @@ const pages: CommandMenuItem[] = [
     keywords: "highlights gallery sketches showcase",
   },
   {
+    name: "Sketch Editor",
+    href: "/editor",
+    kind: "page",
+    section: "Site",
+    keywords: "javascript live edit run code playground",
+  },
+  {
     name: "API Samples",
     href: "/api-samples",
     kind: "page",
