@@ -1,6 +1,6 @@
 {
   "name": "solandra",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "author": "James Porter <james@amimetic.co.uk>",
   "private": true,
   "description": "A framework for algorithmic art. TypeScript first. Make drawing concepts part of framework. Make APIs for humans.",

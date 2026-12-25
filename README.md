@@ -2,9 +2,9 @@
 
 Solandra is a TypeScript library for generative art on the HTML canvas.
 
-## Try the 1.0 release candidate
+## Get started with Solandra 1.0
 
-Install the candidate with `npm install solandra@rc`. Use `npm install solandra@latest` for the stable release. If you are upgrading from 0.24, read the [migration notes](https://solandra.amimetic.co.uk/docs/release-notes) before comparing seeded sketches.
+Install Solandra with `npm install solandra`. If you are upgrading from 0.24, read the [migration notes](https://solandra.amimetic.co.uk/docs/release-notes) before comparing seeded sketches.
 
 With a `<canvas width="800" height="800"></canvas>` on the page, run this TypeScript in your browser project.
 

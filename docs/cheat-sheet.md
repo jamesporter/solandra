@@ -4,7 +4,7 @@ For over 100 examples with source code, many tutorials and no-install starter pr
 
 ## Install
 
-Use `npm i solandra@rc` for the 1.0 release candidate used here or `npm i solandra@latest` for the stable release.
+Install Solandra with `npm i solandra`.
 
 ## Basics
 
