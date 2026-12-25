@@ -20,7 +20,7 @@ s.fill(new Circle({ at: s.meta.center, r: 0.3 }))
 
 ## Principles
 
-Opinionated, agile (code is easy to change) framework for algorithmic art. See my [essays](https://www.amimetic.co.uk/art/) for research/plans that went into this!
+Opinionated, agile (code is easy to change) framework for algorithmic art. See my [essays](https://archive.amimetic.co.uk/art/) for research/plans that went into this!
 
 - Sketches always have width 1, height depends on aspect ratio.
 - Angles in radians.

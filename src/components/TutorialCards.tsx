@@ -5,12 +5,12 @@ const tutorials = [
   [
     "icons",
     "Design generative app icons",
-    "generative-icon-design-a-solandra-tutorial/",
+    "generative-icon-design-a-solandra-tutorial",
   ],
   [
     "wallpaper",
     "Create wallpapers inspired by iOS 13",
-    "apple-style-wallpaper/",
+    "apple-style-wallpaper",
   ],
   ["watercolour", "Paint with watercolour effects", "watercolour"],
 ]
@@ -20,7 +20,7 @@ export function TutorialCards() {
     <div className="grid grid-cols-2 gap-4 sm:gap-7">
       {tutorials.map(([image, title, path]) => (
         <a
-          href={`https://www.amimetic.co.uk/art/${path}`}
+          href={`https://archive.amimetic.co.uk/art/${path}/`}
           key={image}
           className="tutorial-card"
         >
