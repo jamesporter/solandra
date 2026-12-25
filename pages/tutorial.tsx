@@ -83,7 +83,7 @@ export default function Tutorial() {
           I built Solandra to make sketches easy to change and experiment with.
           My{" "}
           <a
-            href="https://www.amimetic.co.uk/art/"
+            href="https://archive.amimetic.co.uk/art/"
             className="text-blue-700 underline dark:text-sky-400"
           >
             essays

@@ -186,7 +186,7 @@ export default function Home() {
             <Link href="/quickstart">
               More tutorials and talks <ArrowUpRightIcon />
             </Link>
-            <a href="https://www.amimetic.co.uk/art/">
+            <a href="https://archive.amimetic.co.uk/art/">
               Essays on generative art <ArrowUpRightIcon />
             </a>
           </div>
