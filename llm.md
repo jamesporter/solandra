@@ -5,7 +5,7 @@ Solandra is a TypeScript library for generative art on a 2D canvas. A `Sketch` i
 ## Start in the right place
 
 - **Existing project** — Find a nearby sketch and its caller. Match their export style and registration. If the host already passes an `SCanvas`, write just the sketch. Let the host own sizing and animation.
-- **New browser project** — Use the project's package manager. This guide targets the 1.0 release candidate. Install with `pnpm add solandra@rc`, `npm i solandra@rc` or `yarn add solandra@rc`. Check the installed version before changing an existing dependency. See the [migration notes](https://solandra.amimetic.co.uk/docs/release-notes) for older sketches.
+- **New browser project** — This guide targets Solandra 1.0. Use the project's package manager to install it with `pnpm add solandra`, `npm i solandra` or `yarn add solandra`. Check the installed version before changing an existing dependency. See the [migration notes](https://solandra.amimetic.co.uk/docs/release-notes) for older sketches.
 - **Imports** — Use named exports from `"solandra"` for classes, helpers and types. The package includes TypeScript declarations. The gallery's React components and internal source paths are specific to the Solandra repository.
 
 ## Draw a first sketch
